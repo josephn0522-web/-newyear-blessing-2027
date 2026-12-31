@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<!--
+  아름다운교회 · 2027 새해 말씀 한 장 — 독립 웹 배포본 (2026-12-31)
+  · 화면·동작: Pickle 미니앱 최신본(index.html, v19 — v16~v18 변경 포함)과 같음
+  · 실시간 기록 전송 훅: NYB_LOG_ENDPOINT(비어 있으면 기록 전송 0건) — 배포안내.md ②단계 참고
+  · 독립 웹용: 웹폰트 CDN(Jua·Hahmlet·Nanum Pen Script·Pretendard Variable) 로딩 추가
+  · 저장 2종: 말씀 카드(1080×1620 JPG) / 배경화면용(1080×2340 JPG · 잠금화면 시계 여백 확보)
+  · 이번 배포에서는 ‘기도제목 함께 나누기’ 버튼을 숨김(#btnPrayerHome) — 코드는 남겨 둠
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e2c">
+<title>아름다운교회 · 2027 새해 말씀 한 장</title>
+<!-- 독립 웹용 웹폰트: Pickle 앱 안에서는 앱이 글꼴을 넣어 주지만, 일반 브라우저에는 없으므로 CDN에서 불러온다.
+     (인터넷이 없으면 브라우저 기본 글꼴로 대신 그려지고 화면은 그대로 동작한다) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;500;600;700;800&family=Jua&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/*
+  ── own look ──────────────────────────────────────────────────────────────
+  이 화면이 될 수 있던 것 셋:
+   1) 벨벳 테이블 위에 흩어진 즉석사진 더미 (짙은 남색 천, 호박색 스탠드 조명)
+   2) 자정 성소의 스테인드글라스 창 — 유리 조각과 금빛 먼지, 창 밖 첫 새벽
+   3) 눈 내린 산등성이 위로 오르는 소원 등불 (보랏빛 밤, 주황 불빛)
+  고른 것: 2 — "첫 새벽 성소". 자정 남색(#0a0e2c)에서 새벽 호박빛(#f2a64b)으로
+  풀리는 하늘 아래, 성도가 한 장의 폴라로이드 말씀 카드를 첫 빛을 향해 들어 보이는
+  화면이다. 바탕은 밤에서 여명으로 이어지는 한 장의 하늘 그라데이션이고,
+  그 위에 별과 금빛 먼지가 떠 있으며, 카드는 종이(크림색)로만 존재한다.
+  ──────────────────────────────────────────────────────────────────────────
+*/
+:root{
+  --night:#090d2a;
+  --indigo:#131a44;
+  --amber:#f2a64b;
+  --gold:#ffd892;
+  --gold-deep:#e8902f;
+  --cream:#fbf4e4;
+  --paper:#fdf8ec;
+  --ink:#2e1f12;
+  --brown:#3a2412;
+  --brown-2:#6b4a2a;
+  --display:'Jua','Hahmlet',sans-serif;
+  --serif:'Hahmlet','AppleMyungjo','NanumMyeongjo',serif;
+  --sans:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --pen:'Nanum Pen','Nanum Pen Script','Gaegu',cursive;
+  --pw: min(84vw, 330px, calc((100vh - 388px) / 1.5));
+  --hero-h: clamp(200px, 35.5vh, 440px);
+  color-scheme: dark;
+}
+@supports (height: 100dvh){
+  :root{ --pw: min(84vw, 330px, calc((100dvh - 388px) / 1.5)); --hero-h: clamp(200px, 35.5dvh, 440px); }
+}
+@media (min-width: 760px){
+  :root{ --pw: min(350px, calc((100vh - 396px) / 1.5)); --hero-h: clamp(230px, 42vh, 460px); }
+  @supports (height: 100dvh){ :root{ --pw: min(350px, calc((100dvh - 396px) / 1.5)); --hero-h: clamp(230px, 42dvh, 460px); } }
+}
+*{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body{ margin: 0; padding: 0; }
+html{ -webkit-text-size-adjust: 100%; background: var(--night); }
+html.locked, html.locked body{ overflow: hidden; }
+body{
+  min-height: 100vh; min-height: 100dvh;
+  font-family: var(--sans); color: #fff6e4;
+  overflow-x: hidden; -webkit-font-smoothing: antialiased;
+}
+
+/* ── 하늘 배경 (밤 → 여명) ── */
+#bg{ position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#bg .sky-gradient{
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(150% 46% at 50% 103%, rgba(255,206,120,.92) 0%, rgba(247,164,82,.58) 24%, rgba(168,86,96,.30) 48%, rgba(58,44,120,0) 72%),
+    radial-gradient(80% 26% at 50% 97%, rgba(255,236,190,.55) 0%, rgba(255,210,140,0) 70%),
+    linear-gradient(180deg, #080c28 0%, #0e143a 26%, #191948 48%, #33245c 64%, #6a3a5c 79%, #c07047 91%, #f4b155 100%);
+}
+#sky{ position: absolute; inset: 0; }
+.star{
+  position: absolute; border-radius: 50%; background: #fff5d8;
+  box-shadow: 0 0 6px 1px rgba(255,226,160,.8);
+  animation: twinkle var(--d, 4s) ease-in-out var(--dl, 0s) infinite alternate;
+}
+.star.big{ box-shadow: 0 0 10px 2px rgba(255,226,160,.95), 0 0 26px 7px rgba(255,180,90,.30); }
+@keyframes twinkle{
+  from{ transform: scale(.72); filter: brightness(.78); }
+  to{ transform: scale(1.18); filter: brightness(1.3); }
+}
+#dust{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+main{ position: relative; z-index: 1; }
+
+/* ── 화면 전환 ── */
+.screen{ display: none; }
+.screen.on{ display: flex; flex-direction: column; }
+
+/* ── 버튼 ── */
+.btn{
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--sans); font-weight: 600; font-size: 16px; line-height: 1.2;
+  min-height: 44px; padding: 0 20px; border-radius: 999px;
+  color: #fff4dd; background: rgba(255,255,255,.09);
+  border: 1px solid rgba(255,225,170,.32);
+  transition: transform .12s ease, background .2s ease, filter .2s ease;
+  user-select: none;
+}
+.btn[hidden]{ display: none; }
+.btn:active{ transform: scale(.97); }
+.btn:focus-visible, .icon-btn:focus-visible, .polaroid:focus-visible, .close-btn:focus-visible, .cream-btn:focus-visible{
+  outline: 2px solid #ffe3a9; outline-offset: 3px;
+}
+.btn-primary{
+  font-family: var(--display); font-weight: 400; font-size: 19px;
+  min-height: 54px; color: #2b1606; border: 0;
+  background: linear-gradient(180deg, #ffdd98 0%, #f7b15a 55%, #ee9539 100%);
+  box-shadow: 0 12px 28px -10px rgba(255,166,66,.75), inset 0 1px 0 rgba(255,255,255,.65);
+  letter-spacing: .01em;
+}
+.btn-primary:active{ filter: brightness(.97); }
+.btn-soft{ background: rgba(255,255,255,.10); }
+.btn-ghost{
+  background: transparent; border: 0; min-height: 38px; padding: 0 10px;
+  color: #ffdca4; font-weight: 500; font-size: 14px;
+  text-decoration: underline; text-underline-offset: 4px;
+  text-decoration-color: rgba(255,220,164,.45);
+}
+.icon-btn{
+  appearance: none; width: 44px; height: 44px; flex: none; border-radius: 50%;
+  border: 1px solid rgba(255,225,170,.28); background: rgba(255,255,255,.08);
+  color: #ffe6b8; font-size: 20px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.icon-btn:active{ transform: scale(.94); }
+
+/* ── 배경음악 켜기/끄기 (우측 상단) ── */
+.sound-btn{
+  position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 15;
+  appearance: none; -webkit-appearance: none; width: 44px; height: 44px; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  border: 1px solid rgba(255,225,170,.30); background: rgba(16,20,54,.42);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  color: #ffe6b8; box-shadow: 0 8px 20px -12px rgba(0,0,0,.7);
+  transition: transform .12s ease, background .2s ease, color .2s ease;
+}
+.sound-btn svg{ width: 22px; height: 22px; display: block; }
+.sound-btn:active{ transform: scale(.94); }
+.sound-btn:focus-visible{ outline: 2px solid #ffe3a9; outline-offset: 3px; }
+.sound-btn .sw-off{ display: none; }
+.sound-btn.off .sw-on{ display: none; }
+.sound-btn.off .sw-off{ display: block; }
+.sound-btn.off{ color: rgba(255,230,184,.62); background: rgba(16,20,54,.30); }
+.sound-btn[hidden]{ display: none; }
+
+/* ── 홈 ── */
+#home{
+  min-height: 100vh; min-height: 100dvh;
+  align-items: center; justify-content: flex-start; text-align: center;
+  padding: calc(4px + env(safe-area-inset-top)) 20px calc(2px + env(safe-area-inset-bottom));
+}
+#home .home-copy{ margin-top: auto; }
+#home .home-foot{ margin-bottom: auto; }
+/* 교회명 2줄 — 윗줄(작게·자간 넓게) / 아랫줄(크게) 가운데 정렬 */
+.brand{
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: #ffe0a3; line-height: 1.1; white-space: nowrap; text-align: center;
+}
+.brand-top{
+  font-family: var(--sans); font-size: clamp(12px, 3.2vw, 14px); font-weight: 600; line-height: 1.2;
+  color: rgba(255,233,188,.96); letter-spacing: .26em; padding-left: .26em; /* 끝 자간만큼 왼쪽을 채워 가운데 정렬 */
+  white-space: nowrap; text-shadow: 0 1px 10px rgba(4,6,26,.6);
+}
+.brand-name{
+  font-family: var(--display); font-size: clamp(24px, 7.2vw, 31px); line-height: 1.04;
+  letter-spacing: .09em; padding-left: .09em;
+  white-space: nowrap;
+  color: #ffe2a4;
+  text-shadow: 0 2px 18px rgba(4,6,26,.62), 0 0 26px rgba(255,186,92,.22);
+}
+/* 이름 입력 — 꼬꼬마 두 명 사이 가운데 칸 */
+.name-box{ width: 144px; display: flex; flex-direction: column; justify-content: center; gap: 5px; align-self: end; justify-self: center; margin-bottom: 16px; }
+.name-label{ font-size: 13.5px; line-height: 1.15; font-weight: 700; color: #ffe6b0; letter-spacing: -.01em; text-align: center; padding-left: 0; text-shadow: 0 1px 8px rgba(4,6,26,.5); white-space: nowrap; }
+.name-input{
+  width: 100%; min-height: 46px; border-radius: 13px; padding: 0 8px;
+  border: 1.5px solid rgba(255,220,160,.5);
+  background: rgba(255,250,238,.97); color: #33200f;
+  font-family: var(--sans); font-weight: 600; font-size: 16px; text-align: center;
+  -webkit-appearance: none; appearance: none; letter-spacing: .01em;
+}
+.name-input::placeholder{ color: #b3987a; font-weight: 500; }
+.name-input:focus{ outline: 2px solid #ffd38a; outline-offset: 2px; }
+/* v20: 이름이 규칙(완성형 한글·공백만)에 맞지 않을 때 — 빨간 테두리로 표시 */
+.name-box.invalid .name-input{ border-color: #ff9b70; background: #fff3ea; }
+.name-box.invalid .name-label{ color: #ffc2a0; }
+.name-box.shake{ animation: nameShake .4s ease; }
+@keyframes nameShake{
+  0%,100%{ transform: translateX(0); }
+  20%{ transform: translateX(-6px); } 40%{ transform: translateX(5px); }
+  60%{ transform: translateX(-4px); } 80%{ transform: translateX(3px); }
+}
+.btn-primary.waiting{ filter: saturate(.5) brightness(.82); }
+/* ── 홈 히어로: 정면을 보고 서 있는 아기 양 — 몸통과 큰 봉투는 제자리에, 고개만 왼쪽·오른쪽으로 갸웃갸웃 ──
+   같은 정면 양을 '몸통'(lamb-body-v10.webp)과 '머리'(lamb-head-v10.webp) 두 강체 레이어로 나눠 두고,
+   머리 레이어 하나만 목 중심(50% 49.14%)을 축으로 rotate(-6.5deg)↔rotate(6.5deg) 시킨다(4.8초, ease-in-out).
+   프레임을 겹쳐 opacity로 바꾸지 않으므로 잔상·복사·늘어남이 없다.
+   몸 전체(양+봉투 글씨)는 .lamb-sway 가 좌우로 살짝 흔들고, 봉투 위 글씨(.env-word)는 아래 initEnvelopeWords() 가 순환한다. ── */
+.hero{ width: 100%; display: flex; justify-content: center; }
+.lamb3d{
+  position: relative; flex: none;
+  height: var(--hero-h); aspect-ratio: 620 / 700;
+}
+.lamb-sway{
+  position: absolute; inset: 0;
+  transform-origin: 50% 91%;
+  animation: lambSway 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes lambSway{
+  0%, 100%{ transform: translateX(-1.05%) rotate(-1.4deg); }
+  50%{ transform: translateX(1.05%) rotate(1.4deg); }
+}
+.lamb-tilt{
+  position: absolute; inset: 0;
+  filter: drop-shadow(0 10px 14px rgba(4,6,26,.42));
+}
+.lamb-layer{
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain;
+  pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none;
+}
+.lamb-tilt .lamb-body{ z-index: 1; }
+.lamb-tilt .lamb-head{
+  z-index: 2;
+  transform-origin: 50% 49.14%;   /* 목 중심 — 620×700 기준 (310, 344) */
+  animation: lambHeadTilt 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes lambHeadTilt{
+  0%, 100%{ transform: rotate(-6.5deg); }
+  50%{ transform: rotate(6.5deg); }
+}
+/* 봉투 앞면 글씨 — 봉투와 같은 흔들림(.lamb-sway) 안에 두어 봉투 위에 딱 붙어 인쇄된 듯 보이게 */
+.env-word-wrap{
+  position: absolute; left: 50.35%; top: 61.1%;
+  width: 42%; height: 22%;
+  display: flex; align-items: center; justify-content: center;
+  transform: translate(-50%, -50%) rotate(-4.9deg);
+  pointer-events: none;
+}
+.env-word{
+  display: block; white-space: nowrap;
+  font-family: var(--serif); font-weight: 800;
+  font-size: calc(var(--hero-h) * 0.095);
+  line-height: 1; letter-spacing: .07em; margin-right: -.07em;
+  color: #7a4718;
+  mix-blend-mode: multiply;
+  opacity: .9;
+  transform: translateY(0) scale(1);
+  transition: opacity .4s ease, transform .42s cubic-bezier(.3,.7,.3,1);
+  will-change: opacity, transform;
+}
+.env-word.out{ opacity: 0; transform: translateY(-9%) scale(.96); transition-duration: .36s, .38s; }
+.env-word.in{ opacity: 0; transform: translateY(11%) scale(.96); transition: none; }
+/* 타이틀: 메탈릭 골드 광택 스윕 · 부드러운 등장·부유 */
+.home-copy{ animation: gentleFloat 5.6s ease-in-out infinite; will-change: transform; }
+.home-copy h1{
+  margin: 0; font-family: var(--serif); font-weight: 800;
+  font-size: clamp(22px, 6.2vw, 31px); letter-spacing: -.01em; white-space: nowrap;
+  color: #ffe2a6;
+  background-image: linear-gradient(100deg, #ffe3aa 0%, #ffe3aa 36%, #fff9e8 44%, #ffd98b 50%, #fff9e8 56%, #ffe3aa 64%, #ffe3aa 100%);
+  background-size: 280% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 12px rgba(4,6,26,.62)) drop-shadow(0 1px 0 rgba(255,246,220,.20)) drop-shadow(0 -1px 0 rgba(120,68,18,.35));
+  animation: titleSheen 7s cubic-bezier(.22,1,.36,1) infinite, titleRise .9s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes titleSheen{
+  0%{ background-position: 100% 0; }
+  46%, 100%{ background-position: 0% 0; }
+}
+@keyframes titleRise{
+  0%{ opacity: 0; transform: translateY(12px) scale(.96); }
+  100%{ opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes gentleFloat{
+  0%, 100%{ transform: translateY(0); }
+  50%{ transform: translateY(-2.5px); }
+}
+.home-sub{ margin: 3px 0 0; font-size: 14px; color: #f3e2c8; opacity: .92; }
+/* ── 만화 구름(생각풍선) 말풍선 · 안내 꼬꼬마 ── */
+.bubble{
+  position: relative; margin: 0; width: 132px; aspect-ratio: 240 / 132; flex: none;
+  transform-origin: 50% 96%;
+}
+.cloud-svg{
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 5px 6px rgba(8,10,40,.42));
+}
+.cloud-text{
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 0 13% 5%; font-family: var(--sans); font-weight: 600; font-size: 13.4px; line-height: 1.34;
+  color: #4a3018; letter-spacing: -.01em; word-break: keep-all;
+}
+.cloud-dots{ position: absolute; left: 34%; bottom: -12px; width: 24px; height: 15px; pointer-events: none; }
+.cloud-dots i{ position: absolute; display: block; border-radius: 50%; background: #fff7e4; border: 1.5px solid rgba(233,188,122,.9); box-shadow: 0 2px 4px rgba(8,10,40,.42); }
+.cloud-dots i:first-child{ left: 4px; top: 0; width: 9px; height: 9px; }
+.cloud-dots i:last-child{ left: 0; top: 10px; width: 6px; height: 6px; }
+.guide-right .cloud-dots{ left: auto; right: 34%; }
+.guide-right .cloud-dots i:first-child{ left: auto; right: 4px; }
+.guide-right .cloud-dots i:last-child{ left: auto; right: 0; }
+.chibi{
+  display: block; width: auto; pointer-events: none; user-select: none; -webkit-user-drag: none;
+  filter: drop-shadow(0 8px 10px rgba(4,6,26,.45));
+}
+/* 꼬꼬마 둘을 좌우로 벌리고 그 사이에 이름 입력칸 — 한 가로 줄 3열 */
+.guides{
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; justify-items: center; column-gap: 6px;
+  width: min(100%, 328px); margin-top: 4px;
+}
+.guide{ width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.guides .bubble{ width: clamp(116px, 34.9vw, 150px); }
+.guides .bubble .cloud-text{ font-size: clamp(13.5px, 3.59vw, 15px); line-height: 1.28; padding: 0 9% 4%; letter-spacing: -.02em; font-weight: 700; }
+/* 꼬꼬마·구름 ‘볼렁’ 2박자 릴레이 — 4.8초 주기, 좌우 2.4초 엇박자.
+   1박자(0→12%): 꼬꼬마가 먼저 부드럽게 볼록(scale 1→1.07→1, 살짝 끄덕 -3px) — v17에서 키운 몸집이 이름 칸을 넘지 않도록 폭을 줄임
+   2박자(12→28%): 바로 이어서 뭉게구름 말풍선이 볼록(scale 1→1.06→1) — v17 말풍선이 화면 밖으로 넘지 않도록 폭을 줄임
+   휴식(28→100%): 차분하게 쉼 — 꼬꼬마가 피크일 때 구름은 대기, 구름이 피크일 때 꼬꼬마는 복귀 */
+.guide .chibi{
+  height: clamp(96px, 32.3vw, 130px);
+  transform-origin: 50% 100%;
+  animation: chibiBulge 4.8s cubic-bezier(.37,0,.63,1) infinite;
+  will-change: transform;
+}
+.guide-left .chibi{ --dir: 1; animation-delay: 0s; margin-right: 4px; }
+.guide-right .chibi{ --dir: -1; animation-delay: -2.4s; margin-left: 4px; }
+.guide .bubble{ animation: cloudBulge 4.8s cubic-bezier(.37,0,.63,1) infinite; will-change: transform; }
+.guide-left .bubble{ animation-delay: 0s; }
+.guide-right .bubble{ animation-delay: -2.4s; }
+@keyframes chibiBulge{
+  0%{ transform: translateY(0) rotate(0deg) scale(1); }
+  6%{ transform: translateY(-3px) rotate(calc(var(--dir, 1) * 1.2deg)) scale(1.07); }
+  12%, 100%{ transform: translateY(0) rotate(0deg) scale(1); }
+}
+@keyframes cloudBulge{
+  0%, 12%{ transform: scale(1); }
+  20%{ transform: scale(1.06); }
+  28%, 100%{ transform: scale(1); }
+}
+
+/* 카드 무대 위 안내 줄 — v18: 꼬꼬마·구름 말풍선 대폭 확대(390 기준 꼬꼬마 ~96px, 말풍선 글씨 14px) */
+.stage-guides{
+  width: calc(100% + 24px); flex: none; display: flex; align-items: center; justify-content: center;
+  gap: 6px; min-height: 0; margin: 2px -12px 0;
+}
+.stage-guides .chibi-s{ height: clamp(88px, 24.6vw, 104px); flex: none; }
+.stage-guides .bubble-s{ flex: 1 1 auto; min-width: 0; max-width: 262px; aspect-ratio: 380 / 92; }
+.stage-guides .bubble-s .cloud-text{
+  font-size: clamp(13.5px, 3.65vw, 15px); font-weight: 700; line-height: 1.25;
+  padding: 0 7% 3%; letter-spacing: -.01em; color: #3a2412; word-break: keep-all; text-wrap: balance;
+}
+.stage-guides .bubble-s .cloud-dots{ left: -3px; bottom: auto; top: 58%; }
+.stage-guides .bubble-s .cloud-dots i:first-child{ left: 6px; top: 0; width: 8px; height: 8px; }
+.stage-guides .bubble-s .cloud-dots i:last-child{ left: 0; top: 9px; width: 5px; height: 5px; }
+
+.home-cta{ margin-top: 4px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.draw-btns{ width: 100%; display: flex; justify-content: center; align-items: stretch; gap: 10px; }
+.draw-btns .btn{ flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+.btn-cta{ width: min(100%, 320px); }
+/* v19: 홈 보조 버튼 ‘{이름}님의 말씀 다시 보기’(#btnLastHome)는 이름별 조회(nyb2027_by_name_v1)로 대체되어 항상 숨김 */
+#btnLastHome{ display: none !important; }
+/* 웹 배포본: ‘기도제목 함께 나누기’는 이번 배포(기록만 받기)에 쓰지 않는 반쪽 기능이라 버튼만 감춘다(코드·시트는 그대로 유지) */
+#btnPrayerHome{ display: none !important; }
+/* 이름이 이미 기록에 있을 때 — ‘이미 뽑은 거 보기’ + ‘1회 다시 뽑기’ 두 버튼이 한 줄에 나란히 */
+.draw-btns.multi .btn{ flex: 1 1 0; width: auto; max-width: 190px; min-height: 54px; font-size: 16px; padding: 0 6px; }
+.draw-btns.multi .btn-primary{ font-size: 17px; }
+.redraw-note{
+  margin: 0; padding: 0 8px; text-align: center; font-size: 12.5px; line-height: 1.3;
+  color: #ffe3ae; letter-spacing: .01em; word-break: keep-all;
+  text-shadow: 0 1px 8px rgba(4,6,26,.55);
+}
+.redraw-note[hidden]{ display: none; }
+.home-row{ width: min(100%, 320px); display: flex; gap: 10px; }
+.home-row .btn{ flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 15px; white-space: nowrap; }
+.home-cta .btn-ghost{ margin-top: -2px; }
+.home-foot{ margin-top: 0; font-size: 11.5px; color: rgba(255,240,215,.6); letter-spacing: .02em; }
+
+/* ── 카드 무대 ── */
+#stage{
+  min-height: 100vh; min-height: 100dvh; align-items: center;
+  padding: calc(8px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));
+}
+.stage-bar{
+  width: min(calc(100% + 12px), 420px); height: 48px; flex: none; margin: 0 -6px;
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+}
+/* v19: 카드 화면 맨 위 제목 — ‘2027년 나에게 주신 말씀’을 금빛 그라데이션 메인 타이틀로 확대(항상 한 줄) */
+.stage-title{
+  flex: 1 1 auto; min-width: 0; text-align: center;
+  font-family: var(--serif); font-weight: 800;
+  font-size: clamp(17px, 5.72vw, 22.5px); line-height: 1.18; letter-spacing: -.01em;
+  white-space: nowrap; color: #ffe8a3;
+  background-image: linear-gradient(180deg, #fff8e2 0%, #ffe8a3 46%, #f6c568 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(4,6,26,.70)) drop-shadow(0 1px 0 rgba(120,68,18,.42));
+}
+.card-zone{
+  flex: 1 1 auto; width: 100%; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 6px 0 12px;
+}
+.polaroid{
+  --u: 1;
+  width: var(--pw); height: calc(var(--pw) * 1.5);
+  position: relative; cursor: pointer; flex: none;
+  perspective: 1500px;
+}
+.polaroid.slide{ animation: slideIn .62s cubic-bezier(.2,.85,.3,1.06) both; }
+@keyframes slideIn{
+  0%{ opacity: 0; transform: translateY(34px) scale(.95) rotate(-2deg); }
+  55%{ opacity: 1; }
+  100%{ opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+.polaroid-inner{
+  position: absolute; inset: 0;
+  transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+  transition: transform .74s cubic-bezier(.22,.75,.25,1);
+}
+.polaroid.flipped .polaroid-inner{ transform: rotateY(180deg); }
+.face{
+  position: absolute; inset: 0; border-radius: 10px; overflow: hidden;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  box-shadow: 0 36px 64px -24px rgba(3,5,20,.8), 0 4px 14px rgba(3,5,20,.35);
+  background: var(--paper);
+}
+
+/* 앞면 */
+.front{ display: flex; flex-direction: column; padding: calc(12px * var(--u)) calc(12px * var(--u)) 0; background: linear-gradient(180deg, #fffdf8, #fbf4e4); }
+.photo{ position: relative; flex: 1 1 auto; min-height: 0; border-radius: 3px; overflow: hidden; background: #1a2048; }
+.photo img{ display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity .22s ease; }
+/* 카드가 바뀌어 새 배경을 불러오는 동안, 이전 카드의 배경 그림이 잠깐이라도 남아 보이지 않게 감춘다 */
+.photo img.swapping{ opacity: 0; }
+.hint{
+  position: absolute; left: 50%; bottom: calc(10px * var(--u)); transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  background: rgba(10,12,36,.64); color: #ffe9c2;
+  border: 1px solid rgba(255,225,170,.28); border-radius: 99px;
+  padding: 6px 13px; font-size: calc(12.5px * var(--u)); font-weight: 500;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: hintBreath 2.6s ease-in-out infinite; pointer-events: none;
+}
+@keyframes hintBreath{ 0%,100%{ opacity: .82; } 50%{ opacity: 1; } }
+.band{
+  height: calc(var(--pw) * 0.30); flex: none;
+  display: flex; flex-direction: column; justify-content: center; gap: calc(3px * var(--u));
+  padding: calc(4px * var(--u)) calc(4px * var(--u)) calc(9px * var(--u));
+}
+.band-top{ display: flex; align-items: center; gap: calc(8px * var(--u)); }
+.front-to{
+  font-family: var(--sans); font-size: calc(11px * var(--u)); font-weight: 500;
+  color: #a06a2c; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.year{ font-family: var(--serif); font-weight: 700; font-size: calc(17px * var(--u)); color: #b9782a; letter-spacing: .06em; line-height: 1; }
+.pill{
+  font-size: calc(11.5px * var(--u)); font-weight: 600; line-height: 1.2;
+  padding: 3px 9px; border-radius: 99px;
+  background: rgba(232,144,47,.14); color: #8a4d12; border: 1px solid rgba(190,120,45,.38);
+  white-space: nowrap;
+}
+.cap-title{
+  font-family: var(--display); font-size: calc(21px * var(--u)); line-height: 1.22;
+  color: #33200f; letter-spacing: -.005em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 뒷면 */
+.back{
+  transform: rotateY(180deg); -webkit-transform: rotateY(180deg);
+  background: #fdf7e9;
+}
+.back .lines{
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(28px * var(--u) - 1px),
+    rgba(140,100,60,.15) calc(28px * var(--u) - 1px),
+    rgba(140,100,60,.15) calc(28px * var(--u))
+  );
+  background-position: 0 calc(10px * var(--u));
+}
+.back-in{
+  position: relative; height: 100%; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: calc(13px * var(--u)) calc(14px * var(--u)) calc(11px * var(--u));
+}
+.to-line{
+  flex: none; font-family: var(--serif); font-weight: 600; font-size: calc(12.5px * var(--u));
+  color: #a06a2c; letter-spacing: .01em; margin-bottom: calc(2px * var(--u));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ref-row{ flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: calc(4px * var(--u)); }
+.ref{ font-family: var(--serif); font-weight: 700; font-size: calc(15px * var(--u)); color: #8a4c12; letter-spacing: .01em; white-space: nowrap; }
+.ver{
+  font-family: var(--sans); font-size: calc(10.5px * var(--u)); font-weight: 500; color: #8a6a48;
+  border: 1px solid rgba(150,110,70,.45); border-radius: 99px; padding: 2px 7px;
+  white-space: nowrap; letter-spacing: .02em; flex: none;
+}
+/* v21: 뒷면 장절 옆 주제 배지 + 개역한글 배지 — 두 칩을 나란히 */
+.ref-badges{ display: flex; align-items: center; gap: calc(4px * var(--u)); flex: none; }
+.ver-theme{ background: rgba(232,144,47,.14); color: #8a4d12; border-color: rgba(190,120,45,.42); font-weight: 600; }
+.verse-box{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.verse{
+  font-family: var(--pen); color: var(--brown);
+  font-size: 30px; line-height: 1.44; letter-spacing: -.005em;
+  word-break: keep-all; overflow-wrap: anywhere;
+  text-align: center;
+}
+.verse p{ margin: 0 0 4px; }
+.verse p:last-child{ margin-bottom: 0; }
+.verse .vn{
+  font-family: var(--sans); font-weight: 700; font-size: .5em; color: #b4762e;
+  vertical-align: super; line-height: 0; margin-right: .3em; letter-spacing: 0;
+}
+.orn{ flex: none; text-align: center; color: #c48a3f; font-size: calc(10.5px * var(--u)); line-height: 1; margin: calc(4px * var(--u)) 0 calc(3px * var(--u)); }
+.bless{
+  flex: none; text-align: center; font-family: var(--serif); font-weight: 500;
+  font-size: calc(13px * var(--u)); line-height: 1.52; color: #6b4320; word-break: keep-all;
+}
+.sign{ flex: none; text-align: center; font-family: var(--display); font-size: calc(11.5px * var(--u)); color: #a06a2c; letter-spacing: .04em; margin-top: calc(5px * var(--u)); }
+
+.actions{
+  width: min(100%, 420px); flex: none; margin-top: 2px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.actions .btn{ min-height: 50px; font-size: 15.5px; padding: 0 8px; white-space: nowrap; }
+.actions .btn-primary{ font-size: 18px; min-height: 50px; }
+/* 카드 화면 — ‘말씀 복사’와 ‘처음으로’ 두 버튼이 한 줄에 나란히 (다시 뽑기는 홈에서 이름 조회로) */
+
+/* ── 내 말씀 저장하기 · 저장 미리보기 ── */
+.save-wrap{ width: 100%; display: flex; justify-content: center; margin-top: 2px; }
+.btn-save{
+  width: min(100%, 420px); min-height: 54px;
+  font-family: var(--display); font-weight: 400; font-size: 19px; letter-spacing: .01em;
+  color: #2b1606; border: 0;
+  background: linear-gradient(180deg, #fff0c8 0%, #ffd58a 48%, #f4a94e 100%);
+  box-shadow: 0 12px 26px -12px rgba(255,170,70,.8), inset 0 1px 0 rgba(255,255,255,.7);
+}
+.btn-save[hidden]{ display: none; }
+.btn-save:disabled{ opacity: .6; }
+.btn-save svg{ width: 20px; height: 20px; flex: none; }
+.save-body{ text-align: center; padding-bottom: 30px; }
+/* 저장 종류 선택 — 말씀 카드(1080×1620) / 배경화면(1080×2340) */
+.save-tabs{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px auto 10px; width: min(100%, 340px); }
+.save-tab{
+  appearance: none; cursor: pointer; border: 1.5px solid rgba(150,110,60,.28);
+  background: #fffdf7; color: #6b4a2a; border-radius: 14px; padding: 8px 6px 7px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 54px; font-family: var(--sans);
+  transition: background .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+}
+.save-tab .st-name{ font-family: var(--serif); font-weight: 700; font-size: 15px; line-height: 1.2; }
+.save-tab .st-size{ font-size: 11.5px; font-weight: 600; color: #8a6a48; letter-spacing: .01em; }
+.save-tab.on{ background: #3a2412; border-color: #3a2412; color: #ffe9c4; }
+.save-tab.on .st-size{ color: #f0cf9a; }
+.save-tab:active{ transform: scale(.97); }
+.save-tab:focus-visible{ outline: 2px solid #b4762e; outline-offset: 2px; }
+.save-preview{ margin: 4px auto 10px; width: min(100%, 264px); }
+/* 배경화면 미리보기 — 세로로 길어서 시트 안에 들어오게 높이를 제한 */
+.save-preview.wall{ width: auto; }
+.save-preview.wall img{ width: auto; max-width: min(100%, 190px); max-height: 38vh; max-height: 38dvh; margin: 0 auto; border-radius: 14px; }
+.save-preview img{
+  display: block; width: 100%; height: auto; border-radius: 16px;
+  box-shadow: 0 18px 40px -18px rgba(50,30,10,.55), 0 0 0 1px rgba(120,80,40,.12);
+  -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto;
+}
+.save-tip{ margin: 2px 0 12px; font-size: 13.5px; line-height: 1.6; color: #7c5a34; word-break: keep-all; }
+.save-tip strong{ color: #8a4d12; }
+.save-tip[hidden], .save-preview[hidden]{ display: none; }
+.cream-btn.save-dl{ display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.cream-btn.save-dl[aria-disabled="true"]{ opacity: .45; pointer-events: none; }
+.save-error{
+  margin: 10px 0 0; padding: 9px 12px; border-radius: 12px;
+  background: rgba(180,60,30,.10); color: #8a2c12; font-size: 12.5px; line-height: 1.5;
+  word-break: keep-all; text-align: left;
+}
+.save-error[hidden]{ display: none; }
+
+/* ── 섀터(찰칵) ── */
+#shutter{
+  position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 44%, #fffdf2 0%, #fff3d4 55%, #ffe6b0 100%);
+}
+#shutter.play{ animation: shutterFlash .52s ease-out forwards; }
+@keyframes shutterFlash{
+  0%{ opacity: 0; }
+  14%{ opacity: .88; }
+  40%{ opacity: .42; }
+  100%{ opacity: 0; }
+}
+
+/* ── 토스트 ── */
+#toast{
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 70;
+  transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  width: max-content; max-width: min(88vw, 420px); text-align: center;
+  background: rgba(16,16,42,.92); color: #ffefd2; border: 1px solid rgba(255,220,160,.3);
+  border-radius: 14px; padding: 11px 16px; font-size: 14px; line-height: 1.45;
+  word-break: keep-all; white-space: pre-line;
+  box-shadow: 0 14px 34px rgba(0,0,0,.45);
+  transition: opacity .25s ease, transform .25s ease;
+}
+#toast.show{ opacity: 1; transform: translate(-50%, 0); }
+
+/* ── 시트(바텀시트) ── */
+#backdrop{
+  position: fixed; inset: 0; z-index: 20; background: rgba(5,7,24,.58);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+#backdrop.on{ opacity: 1; pointer-events: auto; }
+.sheet{
+  position: fixed; left: 50%; bottom: 0; z-index: 30;
+  width: min(100%, 620px); max-height: 88vh; max-height: 88dvh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--cream); color: var(--ink);
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -22px 60px rgba(0,0,0,.55);
+  transform: translate(-50%, 104%); visibility: hidden;
+  transition: transform .42s cubic-bezier(.2,.85,.25,1), visibility 0s linear .42s;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet.open{ transform: translate(-50%, 0); visibility: visible; transition: transform .42s cubic-bezier(.2,.85,.25,1), visibility 0s; }
+.grip{ width: 42px; height: 5px; border-radius: 99px; background: rgba(120,85,50,.30); margin: 10px auto 0; flex: none; }
+.sheet-head{ flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px 2px 20px; }
+.sheet-head h2{ margin: 0; font-family: var(--serif); font-weight: 700; font-size: 19px; color: #3a2412; letter-spacing: -.01em; }
+#sheetChurch .sheet-head{ justify-content: flex-end; }
+#sheetChurch .sheet-body{ padding-top: 2px; }
+.close-btn{
+  appearance: none; width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0;
+  background: rgba(120,80,40,.10); color: #5a3a1c; font-size: 16px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.close-btn:active{ transform: scale(.94); }
+
+/* 신년예배 안내 · 기도제목 안내 */
+.sheet-body{ overflow-y: auto; padding: 8px 22px 26px; }
+.tag{ display: inline-block; margin: 0 0 6px; font-family: var(--display); font-size: 14px; color: #a2661f; letter-spacing: .02em; }
+.big-h{ margin: 0 0 14px; font-family: var(--serif); font-weight: 700; font-size: 24px; color: #35200f; line-height: 1.3; }
+.info-card{ background: #fffdf7; border: 1px solid rgba(150,110,60,.22); border-radius: 16px; overflow: hidden; }
+.info-row{ display: flex; gap: 14px; padding: 13px 16px; border-bottom: 1px solid rgba(150,110,60,.14); align-items: baseline; }
+.info-row:last-child{ border-bottom: 0; }
+.info-k{ flex: none; width: 72px; font-size: 13.5px; font-weight: 600; color: #8a6a48; }
+.info-v{ flex: 1 1 auto; font-size: 15.5px; color: #33200f; line-height: 1.45; word-break: keep-all; }
+.info-v strong{ font-family: var(--serif); font-size: 17px; }
+.info-v a{ color: #8a4d12; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.call-btn{
+  margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; border-radius: 999px; text-decoration: none;
+  background: #3a2412; color: #ffe9c4; font-family: var(--display); font-size: 18px;
+}
+.call-btn:active{ transform: scale(.98); }
+.sheet-note{ margin: 16px 0 0; font-size: 13px; color: #7c5a34; line-height: 1.55; text-align: center; }
+.p-lead{ margin: 0 0 11px; font-size: 15px; line-height: 1.62; color: #3a2a1a; word-break: keep-all; }
+.p-lead strong{ color: #8a4d12; }
+.p-list{ margin: 14px 0 0; padding: 14px 16px 14px 34px; background: #fffdf7; border: 1px solid rgba(150,110,60,.22); border-radius: 14px; font-size: 14.5px; line-height: 1.75; color: #4a3520; }
+.cream-btn{
+  appearance: none; width: 100%; min-height: 50px; margin-top: 14px; border-radius: 999px; border: 0; cursor: pointer;
+  background: #3a2412; color: #ffe9c4; font-family: var(--display); font-size: 17px;
+}
+.copy-area{
+  width: 100%; min-height: 216px; resize: none; display: block;
+  border: 1px solid rgba(150,110,60,.3); border-radius: 14px; padding: 14px;
+  font-family: var(--serif); font-size: 15px; line-height: 1.62; color: #3a2412; background: #fffdf7;
+  white-space: pre-wrap; -webkit-user-select: text; user-select: text;
+}
+.prayer-art{
+  margin: 0 auto 12px; width: 76px; height: 76px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,206,120,.9) 0%, rgba(246,170,90,.35) 55%, rgba(246,170,90,0) 72%);
+  display: flex; align-items: center; justify-content: center;
+}
+.prayer-art svg{ width: 42px; height: 42px; }
+.center{ text-align: center; }
+
+/* 작은 화면(아이폰 SE·미니)과 넓은 화면 다듬기 */
+@media (max-height: 730px){
+  .guide .chibi{ height: 84px; }
+  .guides{ margin-top: 2px; width: min(100%, 312px); }
+  .guides .bubble{ width: 124px; }
+  .guides .bubble .cloud-text{ font-size: 13px; line-height: 1.26; padding: 0 9% 3%; }
+  .name-box{ width: 136px; gap: 4px; margin-bottom: 8px; }
+  .name-label{ font-size: 12.5px; }
+  .name-box.done .name-label{ font-size: 12.5px; }
+  .home-copy h1{ font-size: clamp(21px, 5.8vw, 28px); }
+  .home-cta{ margin-top: 6px; }
+  .name-input{ min-height: 42px; font-size: 15px; }
+  :root{ --pw: min(84vw, 330px, calc((100vh - 330px) / 1.5)); --hero-h: clamp(130px, 26vh, 240px); }
+  .stage-bar{ height: 40px; }
+  .stage-guides{ gap: 5px; }
+  .stage-guides .chibi-s{ height: 70px; }
+  .stage-guides .bubble-s{ max-width: 234px; }
+  .stage-guides .bubble-s .cloud-text{ font-size: 13.5px; }
+  #stage{ padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .card-zone{ padding: 4px 0 8px; }
+  .btn-save{ min-height: 46px; font-size: 17px; }
+  .save-wrap{ margin-top: 0; }
+  .save-preview{ width: min(100%, 190px); margin-bottom: 8px; }
+  .actions{ gap: 6px; margin-top: 0; }
+  .actions .btn{ min-height: 44px; font-size: 14.5px; }
+  .actions .btn-primary{ min-height: 44px; font-size: 16.5px; }
+}
+@supports (height: 100dvh){
+  @media (max-height: 730px){
+    :root{ --pw: min(84vw, 330px, calc((100dvh - 330px) / 1.5)); --hero-h: clamp(130px, 26dvh, 240px); }
+  }
+}
+@media (min-width: 760px){
+  .guides{ width: min(100%, 560px); margin-top: 6px; }
+  .guides .bubble{ width: 170px; }
+  .guides .bubble .cloud-text{ font-size: 15px; line-height: 1.3; padding: 0 9% 4%; }
+  .guide .chibi{ height: 148px; }
+  .name-box{ width: 190px; gap: 6px; margin-bottom: 24px; }
+  .name-label{ font-size: 15px; }
+  .name-box.done .name-label{ font-size: 15px; }
+  .name-input{ min-height: 50px; font-size: 18px; }
+  .stage-guides{ gap: 12px; margin-top: 4px; }
+  .stage-guides .chibi-s{ height: 132px; }
+  .stage-guides .bubble-s{ max-width: 330px; }
+  .stage-guides .bubble-s .cloud-text{ font-size: 15px; }
+  .stage-title{ font-size: 25px; letter-spacing: -.005em; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .star, .hint{ animation: none; }
+  .home-copy, .home-copy h1, .guide .chibi, .guide .bubble{ animation: none; }
+  .lamb3d .lamb-sway, .lamb3d .lamb-head{ animation: none; }
+  .env-word{ transition: none; }
+  .polaroid.slide{ animation-duration: .01s; }
+  .polaroid-inner{ transition-duration: .01s; }
+  .sheet{ transition-duration: .01s; }
+}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true">
+  <div class="sky-gradient"></div>
+  <div id="sky"></div>
+  <canvas id="dust"></canvas>
+</div>
+
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- 뭉게구름 말풍선: 동글동글한 로브들을 겹쳐 만든 실루엣 (뾰족한 모서리 없음).
+         같은 도형을 두 번 그려 뒤쪽은 테두리, 앞쪽은 크림색 채움 — 합집합 윤곽만 또렷한 선으로 보인다. -->
+    <g id="cloudShapeG">
+      <rect x="38" y="40" width="164" height="62" rx="31"/>
+      <circle cx="48" cy="70" r="30"/>
+      <circle cx="82" cy="46" r="28"/>
+      <circle cx="124" cy="38" r="30"/>
+      <circle cx="164" cy="46" r="28"/>
+      <circle cx="192" cy="70" r="30"/>
+      <circle cx="92" cy="84" r="24"/>
+      <circle cx="150" cy="86" r="22"/>
+    </g>
+    <g id="cloudWideG">
+      <rect x="28" y="28" width="324" height="42" rx="21"/>
+      <circle cx="34" cy="52" r="20"/>
+      <circle cx="64" cy="42" r="22"/>
+      <circle cx="104" cy="32" r="22"/>
+      <circle cx="146" cy="28" r="22"/>
+      <circle cx="190" cy="26" r="22"/>
+      <circle cx="234" cy="28" r="22"/>
+      <circle cx="276" cy="30" r="22"/>
+      <circle cx="316" cy="42" r="22"/>
+      <circle cx="346" cy="52" r="20"/>
+      <circle cx="86" cy="52" r="18"/>
+      <circle cx="134" cy="56" r="16"/>
+      <circle cx="190" cy="58" r="16"/>
+      <circle cx="246" cy="56" r="16"/>
+      <circle cx="296" cy="52" r="18"/>
+    </g>
+  </defs>
+</svg>
+
+<audio id="bgm" src="assets/bgm-ccm.mp3" loop preload="auto"></audio>
+
+<main id="app">
+
+  <!-- ── 배경음악 켜기/끄기 ── -->
+  <button id="btnSound" class="sound-btn" type="button" aria-label="배경음악 끄기" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.2 9.4h3.1L11.8 5.5v13L7.3 14.6H4.2z" fill="currentColor" stroke="none"/>
+      <path class="sw-on" d="M15.1 9.1a4.2 4.2 0 0 1 0 5.8M17.7 6.7a7.7 7.7 0 0 1 0 10.6"/>
+      <path class="sw-off" d="M15.3 9.3l5 5.4M20.3 9.3l-5 5.4"/>
+    </svg>
+  </button>
+
+  <!-- ── 홈 ── -->
+  <section id="home" class="screen on" aria-label="홈">
+    <div class="home-copy">
+      <h1>2027 새해 말씀·축복 한 장</h1>
+      <p class="home-sub">새해 첫 마음에, 한 장의 말씀을 뽑아 가세요</p>
+    </div>
+    <div class="hero">
+      <div class="lamb3d" id="lamb3d" role="img" aria-label="정면을 바라보며 고개를 왼쪽·오른쪽으로 갸웃갸웃하는 아기 양이 큰 봉투를 들고 있고, 봉투 위 글씨가 사랑·축복·희망·평강·소망·감사·기쁨·은혜로 바뀝니다">
+        <div class="lamb-sway">
+          <div class="lamb-tilt">
+            <img class="lamb-layer lamb-body" src="assets/lamb-body-v10.webp?v=10" alt="" aria-hidden="true" draggable="false" decoding="async">
+            <img class="lamb-layer lamb-head" src="assets/lamb-head-v10.webp?v=10" alt="" aria-hidden="true" draggable="false" decoding="async">
+          </div>
+          <div class="env-word-wrap" aria-hidden="true"><span id="envWord" class="env-word">사랑</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="brand">
+      <span class="brand-top">대한예수교장로회</span>
+      <span class="brand-name">아름다운교회</span>
+    </div>
+    <div class="guides" aria-label="안내해 주는 꼬꼬마 캐릭터와 이름 입력">
+      <div class="guide guide-left">
+        <div class="bubble">
+          <svg class="cloud-svg" viewBox="0 0 240 132" aria-hidden="true"><use href="#cloudShapeG" xlink:href="#cloudShapeG" fill="#e9bc7a" stroke="#e9bc7a" stroke-width="6" stroke-linejoin="round"/><use href="#cloudShapeG" xlink:href="#cloudShapeG" fill="#fff7e4"/></svg>
+          <span class="cloud-text">올해의 말씀<br>뽑아 보세요!</span>
+          <span class="cloud-dots" aria-hidden="true"><i></i><i></i></span>
+        </div>
+        <img class="chibi" src="assets/chibi-left.webp" alt="오른쪽을 가리키며 안내하는 꼬꼬마 캐릭터">
+      </div>
+      <div class="name-box" id="nameBox">
+        <label class="name-label" id="nameLabel" for="nameInput">이름을 적어 주세요</label>
+        <input id="nameInput" class="name-input" type="text" maxlength="12" placeholder="예: 홍길동" autocomplete="name" enterkeyhint="done">
+      </div>
+      <div class="guide guide-right">
+        <div class="bubble">
+          <svg class="cloud-svg" viewBox="0 0 240 132" aria-hidden="true"><use href="#cloudShapeG" xlink:href="#cloudShapeG" fill="#e9bc7a" stroke="#e9bc7a" stroke-width="6" stroke-linejoin="round"/><use href="#cloudShapeG" xlink:href="#cloudShapeG" fill="#fff7e4"/></svg>
+          <span class="cloud-text">새해 복 많이<br>받으세요!</span>
+          <span class="cloud-dots" aria-hidden="true"><i></i><i></i></span>
+        </div>
+        <img class="chibi" src="assets/chibi-right.webp" alt="손을 흔들며 엄지를 치켜세우는 꼬꼬마 캐릭터">
+      </div>
+    </div>
+    <div class="home-cta">
+      <div class="draw-btns" id="drawBtns">
+        <button id="btnDraw" class="btn btn-primary btn-cta waiting" type="button">올해 말씀 뽑기</button>
+        <button id="btnSee" class="btn btn-primary btn-cta" type="button" hidden>이미 뽑은 거 보기</button>
+        <button id="btnAgain" class="btn btn-soft" type="button" hidden>1회 다시 뽑기</button>
+      </div>
+      <p class="redraw-note" id="redrawNote" role="status" aria-live="polite" hidden>다시 뽑기 1회를 이미 사용하셨어요</p>
+      <div class="home-row">
+        <button id="btnChurchHome" class="btn btn-soft" type="button">신년예배 안내</button>
+      </div>
+      <button id="btnPrayerHome" class="btn btn-ghost" type="button" hidden>기도제목 함께 나누기 (안내)</button>
+      <button id="btnLastHome" class="btn btn-ghost" type="button" hidden>내 말씀 다시 보기</button>
+    </div>
+    <footer class="home-foot">성경 본문 개역한글 · 대한예수교장로회 아름다운교회 · 2027</footer>
+  </section>
+
+  <!-- ── 카드 무대 ── -->
+  <section id="stage" class="screen" aria-label="말씀 카드">
+    <div class="stage-bar">
+      <button id="btnStageBack" class="icon-btn" type="button" aria-label="처음으로">←</button>
+      <span class="stage-title">2027년 나에게 주신 말씀</span>
+      <span style="width:44px;flex:none" aria-hidden="true"></span>
+    </div>
+
+    <div class="stage-guides" id="stageGuides" aria-live="polite">
+      <img class="chibi chibi-s" src="assets/chibi-left.webp" alt="">
+      <div class="bubble bubble-s">
+          <svg class="cloud-svg" viewBox="0 0 380 84" preserveAspectRatio="none" aria-hidden="true"><use href="#cloudWideG" xlink:href="#cloudWideG" fill="#e9bc7a" stroke="#e9bc7a" stroke-width="5" stroke-linejoin="round"/><use href="#cloudWideG" xlink:href="#cloudWideG" fill="#fff7e4"/></svg>
+          <span class="cloud-text" id="stageGuideText">카드를 눌러 뒤집어 보세요!</span>
+          <span class="cloud-dots" aria-hidden="true"><i></i><i></i></span>
+        </div>
+      <img class="chibi chibi-s" src="assets/chibi-right.webp" alt="">
+    </div>
+
+    <div class="card-zone">
+      <div id="polaroid" class="polaroid" role="button" tabindex="0" aria-pressed="false" aria-label="말씀 카드. 누르면 뒤집힙니다.">
+        <div id="polaroidInner" class="polaroid-inner">
+          <div class="face front">
+            <div class="photo">
+              <img id="frontImg" src="assets/scene-sunrise.jpg" alt="">
+              <span class="hint" id="flipHint">↻ 뒤집어서 말씀 읽기</span>
+            </div>
+            <div class="band">
+              <div class="band-top">
+                <span class="year">2027</span>
+                <span class="pill" id="frontTheme">소망</span>
+              </div>
+              <div class="cap-title" id="frontTitle">새 힘을 얻으리니</div>
+              <div class="front-to" id="frontTo">27년 성도님께 주시는 말씀</div>
+            </div>
+          </div>
+          <div class="face back">
+            <div class="lines" aria-hidden="true"></div>
+            <div class="back-in">
+              <div class="to-line" id="backTo">27년 성도님께 주시는 말씀</div>
+              <div class="ref-row">
+                <span class="ref" id="backRef">시편 23편 1절</span>
+                <span class="ref-badges" id="refBadges">
+                  <span class="ver ver-theme" id="backTheme">평강·쉼</span>
+                  <span class="ver">개역한글</span>
+                </span>
+              </div>
+              <div class="verse-box" id="verseBox">
+                <div class="verse" id="backVerse"></div>
+              </div>
+              <div class="orn" aria-hidden="true">✦</div>
+              <div class="bless" id="backBless"></div>
+              <div class="sign">대한예수교장로회 아름다운교회</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="save-wrap">
+      <button id="btnSaveCard" class="btn btn-save" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4.5 20h15"/></svg>
+        내 말씀 저장하기
+      </button>
+    </div>
+
+    <div class="actions" id="stageActions">
+      <button id="btnRedraw" class="btn btn-primary" type="button" hidden>다시 뽑기</button>
+      <button id="btnCopy" class="btn btn-soft" type="button">말씀 복사</button>
+      <button id="btnHome" class="btn btn-soft" type="button">처음으로</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ── 시트 ── -->
+<div id="backdrop"></div>
+
+<section id="sheetChurch" class="sheet" role="dialog" aria-modal="true" aria-label="신년예배 안내">
+  <div class="grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <button class="close-btn" type="button" data-close aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <h3 class="big-h">새해 첫 예배로<br>한 해를 시작하세요</h3>
+    <div class="info-card">
+      <div class="info-row"><span class="info-k">예배</span><span class="info-v"><strong>신년예배 · 오전 11시</strong></span></div>
+      <div class="info-row"><span class="info-k">담임목사</span><span class="info-v">노상호 목사</span></div>
+      <div class="info-row"><span class="info-k">주소</span><span class="info-v">서울 관악구 문성로 16다길 140</span></div>
+      <div class="info-row"><span class="info-k">문의</span><span class="info-v"><a href="tel:028540498">02-854-0498</a></span></div>
+    </div>
+    <a class="call-btn" href="tel:028540498">02-854-0498 전화 걸기</a>
+    <p class="sheet-note">전화 연결은 확인 창에서 한 번 더 눌러야 열려요.</p>
+  </div>
+</section>
+
+<section id="sheetPrayer" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetPrayerTitle">
+  <div class="grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="sheetPrayerTitle">기도제목 함께 나누기</h2>
+    <button class="close-btn" type="button" data-close aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="center">
+      <div class="prayer-art" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M24 5c1.3 4.8 2.6 7.5 4.6 9.4 2 2 4.7 3.3 9.4 4.6-4.7 1.3-7.4 2.6-9.4 4.6-2 2-3.3 4.6-4.6 9.4-1.3-4.8-2.6-7.4-4.6-9.4-2-2-4.7-3.3-9.4-4.6 4.7-1.3 7.4-2.6 9.4-4.6 2-1.9 3.3-4.6 4.6-9.4Z" fill="#ffe0a3" stroke="#c98a3e" stroke-width="1.6" stroke-linejoin="round"/><circle cx="38" cy="37" r="2.4" fill="#ffe0a3" stroke="#c98a3e" stroke-width="1.3"/><circle cx="10" cy="36" r="1.7" fill="#ffe0a3" stroke="#c98a3e" stroke-width="1.2"/></svg>
+      </div>
+    </div>
+    <p class="p-lead">지금 이 링크는 <strong>화면을 보여 주는 보기 전용</strong>이에요. 성도님들이 남긴 기도제목·소원을 서버에 저장하고 함께 보는 기능은 아직 이 링크에 담겨 있지 않아요.</p>
+    <p class="p-lead">준비 중인 별도 웹 버전에서는 성도님들이 이름 또는 익명으로 기도제목을 남기고, 교회에서 한 번 살펴본 뒤 함께 기도할 수 있게 될 예정이에요.</p>
+    <ul class="p-list">
+      <li>기도제목·소원 남기기 (이름 또는 익명)</li>
+      <li>교회에서 확인한 뒤 함께 보기</li>
+      <li>성도님들과 마음 모아 기도하기</li>
+    </ul>
+    <p class="sheet-note">준비가 되면 새 주소로 안내해 드릴게요.</p>
+    <button class="cream-btn" type="button" data-close>확인</button>
+  </div>
+</section>
+
+<section id="sheetCopy" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetCopyTitle">
+  <div class="grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="sheetCopyTitle">말씀 복사</h2>
+    <button class="close-btn" type="button" data-close aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body">
+    <p class="p-lead">아래 글을 길게 눌러 <strong>전체 선택 → 복사</strong>해 주세요. 카카오톡이나 문자에 그대로 붙여 넣어 보낼 수 있어요.</p>
+    <textarea id="copyArea" class="copy-area" readonly aria-label="복사할 말씀 글"></textarea>
+    <button id="btnSelectAll" class="cream-btn" type="button">글 전체 선택하기</button>
+  </div>
+</section>
+
+<section id="sheetSave" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetSaveTitle">
+  <div class="grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="sheetSaveTitle">내 말씀 카드 저장</h2>
+    <button class="close-btn" type="button" data-close aria-label="닫기">✕</button>
+  </div>
+  <div class="sheet-body save-body">
+    <p class="p-lead" id="saveLead">말씀 카드가 완성됐어요.</p>
+    <div class="save-tabs" role="tablist" aria-label="저장 종류 선택">
+      <button id="tabSaveCard" class="save-tab on" type="button" role="tab" aria-selected="true" aria-controls="savePreview">
+        <span class="st-name">말씀 카드</span><span class="st-size">1080×1620 · 카톡·사진첩</span>
+      </button>
+      <button id="tabSaveWall" class="save-tab" type="button" role="tab" aria-selected="false" aria-controls="savePreview">
+        <span class="st-name">배경화면</span><span class="st-size">1080×2340 · 잠금화면</span>
+      </button>
+    </div>
+    <div class="save-preview" id="savePreview"><img id="saveImg" alt="내 말씀 카드 미리보기"></div>
+    <p class="save-tip" id="saveTip">사진 앱에 바로 저장하려면 <strong>위 이미지를 꾹 눌러 ‘사진에 저장’</strong>,<br>또는 아래 <strong>이미지 저장하기</strong>를 누르면 공유 창이 열려요.</p>
+    <a id="saveDownload" class="cream-btn save-dl" href="#" download="2027-newyear-blessing.jpg">이미지 저장하기</a>
+    <p class="save-error" id="saveError" role="alert" hidden></p>
+  </div>
+</section>
+
+<div id="shutter" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/scenes-data.js?v=21"></script>
+<script>
+'use strict';
+const CARDS = [{"id":1,"ref":"시편 23편 1절","theme":"평강·쉼","tags":["평강·쉼","보호"],"title":"나의 목자","scene":"scene-lake.jpg","verses":[{"n":1,"text":"여호와는 나의 목자시니 내가 부족함이 없으리로다"}],"blessing":["새해에도 주님이 나의 목자가 되어 주시니","부족함 없는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=23&sec=1"},{"id":2,"ref":"시편 121편 7~8절","theme":"보호","tags":["보호","평강·쉼"],"title":"지키시는 손","scene":"scene-shelter.jpg","verses":[{"n":7,"text":"여호와께서 너를 지켜 모든 환난을 면케 하시며 또 네 영혼을 지키시리로다"},{"n":8,"text":"여호와께서 너의 출입을 지금부터 영원까지 지키시리로다"}],"blessing":["나갈 때와 들어올 때,","주님께서 새해 내내 지켜 주시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=121&sec=1"},{"id":3,"ref":"시편 126편 5~6절","theme":"희망","tags":["희망","형통·일터"],"title":"기쁨으로 거두리로다","scene":"scene-lantern.jpg","verses":[{"n":5,"text":"눈물을 흘리며 씨를 뿌리는 자는 기쁨으로 거두리로다"},{"n":6,"text":"울며 씨를 뿌리러 나가는 자는 정녕 기쁨으로 그 단을 가지고 돌아오리로다"}],"blessing":["눈물로 심은 씨가","새해에는 기쁨의 단으로 돌아오길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=126&sec=1"},{"id":4,"ref":"시편 37편 5절","theme":"지혜·인도","tags":["지혜·인도","희망"],"title":"길을 맡기라","scene":"scene-path.jpg","verses":[{"n":5,"text":"너의 길을 여호와께 맡기라 저를 의지하면 저가 이루시고"}],"blessing":["한 해의 길을 주님께 맡기고","그분의 이루심을 기대하는 새해 되세요."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=37&sec=1"},{"id":5,"ref":"시편 16편 11절","theme":"희망","tags":["희망","평강·쉼"],"title":"생명의 길","scene":"scene-sunrise.jpg","verses":[{"n":11,"text":"주께서 생명의 길로 내게 보이시리니 주의 앞에는 기쁨이 충만하고 주의 우편에는 영원한 즐거움이 있나이다"}],"blessing":["주님이 보여 주시는 생명의 길 위에서","기쁨과 즐거움이 충만한 한 해 되길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=16&sec=1"},{"id":6,"ref":"시편 90편 17절","theme":"형통·일터","tags":["형통·일터","축복"],"title":"우리 손의 행사","scene":"scene-sunrise.jpg","verses":[{"n":17,"text":"주 우리 하나님의 은총을 우리에게 임하게 하사 우리 손의 행사를 우리에게 견고케 하소서 우리 손의 행사를 견고케 하소서"}],"blessing":["올 한 해 우리 손이 하는 모든 일 위에","주님의 은총이 함께 하시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=90&sec=1"},{"id":7,"ref":"민수기 6장 24~26절","theme":"축복","tags":["축복","평강·쉼"],"title":"복 주시고 지키시기를","scene":"scene-church.jpg","verses":[{"n":24,"text":"여호와는 네게 복을 주시고 너를 지키시기를 원하며"},{"n":25,"text":"여호와는 그 얼굴로 네게 비취사 은혜 베푸시기를 원하며"},{"n":26,"text":"여호와는 그 얼굴을 네게로 향하여 드사 평강 주시기를 원하노라 할찌니라 하라"}],"blessing":["주님께서 얼굴을 비추셔 은혜 베푸시고","평강 가운데 거하게 하시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=num&chap=6&sec=1"},{"id":8,"ref":"잠언 3장 5~6절","theme":"지혜·인도","tags":["지혜·인도","보호"],"title":"마음을 다하여","scene":"scene-path.jpg","verses":[{"n":5,"text":"너는 마음을 다하여 여호와를 의뢰하고 네 명철을 의지하지 말라"},{"n":6,"text":"너는 범사에 그를 인정하라 그리하면 네 길을 지도하시리라"}],"blessing":["마음을 다해 주님을 의뢰하며","범사에 그분이 길을 인도하시기를 바라는 새해 되세요."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=pro&chap=3&sec=1"},{"id":9,"ref":"잠언 16장 9절","theme":"지혜·인도","tags":["지혜·인도"],"title":"걸음을 인도하시는 자","scene":"scene-lighthouse.webp","verses":[{"n":9,"text":"사람이 마음으로 자기의 길을 계획할지라도 그 걸음을 인도하는 자는 여호와시니라"}],"blessing":["계획하는 우리의 마음 위에","걸음을 인도하시는 주님을 신뢰하는 한 해 되길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=pro&chap=16&sec=1"},{"id":10,"ref":"이사야 41장 10절","theme":"보호","tags":["보호","평강·쉼"],"title":"두려워 말라","scene":"scene-walk.webp","verses":[{"n":10,"text":"두려워 말라 내가 너와 함께 함이니라 놀라지 말라 나는 네 하나님이 됨이니라 내가 너를 굳세게 하리라 참으로 너를 도와 주리라 참으로 나의 의로운 오른손으로 너를 붙들리라"}],"blessing":["놀랄 일 앞에서도 두려워 말라고 하십니다.","함께하시는 주님의 오른손을 붙드세요."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=isa&chap=41&sec=1"},{"id":11,"ref":"이사야 40장 31절","theme":"희망","tags":["희망"],"title":"새 힘을 얻으리니","scene":"scene-sunrise.jpg","verses":[{"n":31,"text":"오직 여호와를 앙망하는 자는 새 힘을 얻으리니 독수리의 날개치며 올라감 같을 것이요 달음박질하여도 곤비치 아니하겠고 걸어가도 피곤치 아니하리로다"}],"blessing":["주님을 바라보며 새 힘을 얻어","독수리처럼 날아오르는 한 해 되길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=isa&chap=40&sec=1"},{"id":12,"ref":"예레미야 29장 11절","theme":"평강·쉼","tags":["평강·쉼","희망"],"title":"평안과 소망의 생각","scene":"scene-lake.jpg","verses":[{"n":11,"text":"나 여호와가 말하노라 너희를 향한 나의 생각은 내가 아나니 재앙이 아니라 곧 평안이요 너희 장래에 소망을 주려하는 생각이라"}],"blessing":["주님의 생각은 재앙이 아니라 평안과 소망.","새해에도 그 소망을 붙들길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=jer&chap=29&sec=1"},{"id":13,"ref":"요한복음 14장 27절","theme":"평강·쉼","tags":["평강·쉼"],"title":"나의 평안을 주노라","scene":"scene-attic.webp","verses":[{"n":27,"text":"평안을 너희에게 끼치노니 곧 나의 평안을 너희에게 주노라 내가 너희에게 주는 것은 세상이 주는 것 같지 아니하니라 너희는 마음에 근심도 말고 두려워하지도 말라"}],"blessing":["세상이 주지 못하는 참 평안을","주님이 새해 우리 마음에 부어 주시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=jhn&chap=14&sec=1"},{"id":14,"ref":"로마서 15장 13절","theme":"희망","tags":["희망","평강·쉼"],"title":"소망이 넘치게","scene":"scene-blossom.webp","verses":[{"n":13,"text":"소망의 하나님이 모든 기쁨과 평강을 믿음 안에서 너희에게 충만케 하사 성령의 능력으로 소망이 넘치게 하시기를 원하노라"}],"blessing":["소망의 하나님이 기쁨과 평강을 채우사","믿음의 소망이 넘치는 한 해 되길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=rom&chap=15&sec=1"},{"id":15,"ref":"로마서 8장 28절","theme":"사랑","tags":["사랑","해결"],"title":"합력하여 선을","scene":"scene-vine.webp","verses":[{"n":28,"text":"우리가 알거니와 하나님을 사랑하는 자 곧 그 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라"}],"blessing":["하나님을 사랑하는 우리에게","모든 것이 합력하여 선을 이루리라 믿습니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=rom&chap=8&sec=1"},{"id":16,"ref":"고린도전서 13장 13절","theme":"사랑","tags":["사랑"],"title":"제일은 사랑이라","scene":"scene-vine.webp","verses":[{"n":13,"text":"그런즉 믿음, 소망, 사랑, 이 세 가지는 항상 있을 것인데 그 중에 제일은 사랑이라"}],"blessing":["믿음·소망·사랑 중에 제일은 사랑.","새해에는 사랑이 더 넓어진 한 해 되길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=1co&chap=13&sec=1"},{"id":17,"ref":"빌립보서 4장 6~7절","theme":"해결","tags":["해결","평강·쉼"],"title":"감사함으로 아뢰라","scene":"scene-path.jpg","verses":[{"n":6,"text":"아무 것도 염려하지 말고 오직 모든 일에 기도와 간구로, 너희 구할 것을 감사함으로 하나님께 아뢰라"},{"n":7,"text":"그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라"}],"blessing":["염려 대신 감사로 주님께 아뢰고","넘치는 평강으로 지켜지는 한 해 되세요."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=php&chap=4&sec=1"},{"id":18,"ref":"빌립보서 4장 13절","theme":"해결","tags":["해결","형통·일터"],"title":"능력 주시는 자 안에서","scene":"scene-path.jpg","verses":[{"n":13,"text":"내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라"}],"blessing":["나를 강하게 하시는 주님 안에서","새해 어려운 일도 감당하는 한 해 되길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=php&chap=4&sec=1"},{"id":19,"ref":"여호수아 1장 9절","theme":"보호","tags":["보호","해결"],"title":"담대히 하라","scene":"scene-church.jpg","verses":[{"n":9,"text":"내가 네게 명한 것이 아니냐 마음을 강하게 하고 담대히 하라 두려워 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라 하시니라"}],"blessing":["어디로 가든지 하나님이 함께 하시니","새해에는 담대히 걸어가시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=jos&chap=1&sec=1"},{"id":20,"ref":"신명기 28장 6절","theme":"축복","tags":["축복","형통·일터"],"title":"들어와도 나가도 복","scene":"scene-wheat.webp","verses":[{"n":6,"text":"네가 들어와도 복을 받고 나가도 복을 받을 것이니라"}],"blessing":["들어올 때도 나갈 때도","주님의 복이 함께하는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=deu&chap=28&sec=1"},{"id":21,"ref":"시편 1편 3절","theme":"형통·일터","tags":["형통·일터","축복"],"title":"시냇가에 심은 나무","scene":"scene-wheat.webp","verses":[{"n":3,"text":"저는 시냇가에 심은 나무가 시절을 좇아 과실을 맺으며 그 잎사귀가 마르지 아니함 같으니 그 행사가 다 형통하리로다"}],"blessing":["시냇가에 심은 나무처럼","새해에는 시절을 좇아 열매 맺길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=1&sec=1"},{"id":22,"ref":"시편 27편 1절","theme":"해결","tags":["해결","보호"],"title":"나의 빛, 나의 구원","scene":"scene-lighthouse.webp","verses":[{"n":1,"text":"여호와는 나의 빛이요 나의 구원이시니 내가 누구를 두려워하리요 여호와는 내 생명의 능력이시니 내가 누구를 무서워하리요"}],"blessing":["여호와는 나의 빛이요 나의 구원이시니","무엇도 두려워하지 않는 한 해 되길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=27&sec=1"},{"id":23,"ref":"시편 34편 8절","theme":"축복","tags":["축복","사랑"],"title":"선하심을 맛보아","scene":"scene-blossom.webp","verses":[{"n":8,"text":"너희는 여호와의 선하심을 맛보아 알찌어다 그에게 피하는 자는 복이 있도다"}],"blessing":["여호와의 선하심을 맛보아 알며","감사가 넘치는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=34&sec=1"},{"id":24,"ref":"시편 46편 1절","theme":"보호","tags":["보호","평강·쉼"],"title":"우리의 피난처","scene":"scene-church.jpg","verses":[{"n":1,"text":"하나님은 우리의 피난처시요 힘이시니 환난 중에 만날 큰 도움이시라"}],"blessing":["환난 중에 만날 큰 도움이신 주님 품에","새해에도 평안히 거하시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=46&sec=1"},{"id":25,"ref":"시편 118편 24절","theme":"평강·쉼","tags":["평강·쉼","축복"],"title":"이 날은 여호와의 날","scene":"scene-window.webp","verses":[{"n":24,"text":"이 날은 여호와의 정하신 것이라 이 날에 우리가 즐거워하고 기뻐하리로다"}],"blessing":["주님이 지으신 이 날에","즐거워하고 기뻐하는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=118&sec=1"},{"id":26,"ref":"시편 119편 105절","theme":"지혜·인도","tags":["지혜·인도"],"title":"내 발에 등이요","scene":"scene-lantern.jpg","verses":[{"n":105,"text":"주의 말씀은 내 발에 등이요 내 길에 빛이니이다"}],"blessing":["주의 말씀이 내 발에 등이요 내 길에 빛이니","말씀 따라 걷는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=119&sec=1"},{"id":27,"ref":"잠언 4장 18절","theme":"지혜·인도","tags":["지혜·인도","희망"],"title":"점점 빛나는 길","scene":"scene-lighthouse.webp","verses":[{"n":18,"text":"의인의 길은 돋는 햇볕 같아서 점점 빛나서 원만한 광명에 이르거니와"}],"blessing":["의인의 길은 돋는 햇볕처럼","점점 빛나는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=pro&chap=4&sec=1"},{"id":28,"ref":"이사야 43장 1절","theme":"사랑","tags":["사랑","보호"],"title":"너는 내 것이라","scene":"scene-love.jpg","verses":[{"n":1,"text":"야곱아 너를 창조하신 여호와께서 이제 말씀하시느니라 이스라엘아 너를 조성하신 자가 이제 말씀하시느니라 너는 두려워 말라 내가 너를 구속하였고 내가 너를 지명하여 불렀나니 너는 내 것이라"}],"blessing":["두려워 말라 너는 내 것이라 하시니","그 사랑 안에 거하는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=isa&chap=43&sec=1"},{"id":29,"ref":"이사야 43장 2절","theme":"보호","tags":["보호","평강·쉼"],"title":"물 가운데로 지날 때","scene":"scene-walk.webp","verses":[{"n":2,"text":"네가 물 가운데로 지날 때에 내가 함께할 것이라 강을 건널 때에 물이 너를 침몰치 못할 것이며 네가 불 가운데로 행할 때에 타지도 아니할 것이요 불꽃이 너를 사르지도 못하리니"}],"blessing":["물 가운데로 지날 때에도 함께하시니","새해 어느 길에서도 담대하시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=isa&chap=43&sec=1"},{"id":30,"ref":"이사야 43장 18~19절","theme":"희망","tags":["희망"],"title":"새 일을 행하리니","scene":"scene-blossom.webp","verses":[{"n":18,"text":"너희는 이전 일을 기억하지 말며 옛적 일을 생각하지 말라"},{"n":19,"text":"보라 내가 새 일을 행하리니 이제 나타낼 것이라 너희가 그것을 알지 못하겠느냐 정녕히 내가 광야에 길과 사막에 강을 내리니"}],"blessing":["이전 일은 잊고 주님이 행하시는 새 일을","기대하며 나아가는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=isa&chap=43&sec=1"},{"id":31,"ref":"예레미야 애가 3장 22~23절","theme":"사랑","tags":["사랑","희망"],"title":"아침마다 새로우니","scene":"scene-window.webp","verses":[{"n":22,"text":"여호와의 자비와 긍휼이 무궁하시므로 우리가 진멸되지 아니함이니이다"},{"n":23,"text":"이것이 아침마다 새로우니 주의 성실이 크도소이다"}],"blessing":["아침마다 새로우신 주님의 성실하심에","감사하며 사는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=lam&chap=3&sec=1"},{"id":32,"ref":"마태복음 6장 33절","theme":"지혜·인도","tags":["지혜·인도","축복"],"title":"먼저 그의 나라를","scene":"scene-lantern.jpg","verses":[{"n":33,"text":"너희는 먼저 그의 나라와 그의 의를 구하라 그리하면 이 모든 것을 너희에게 더하시리라"}],"blessing":["먼저 그의 나라와 그의 의를 구하는 한 해","주님이 모든 것을 더하여 주시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=mat&chap=6&sec=1"},{"id":33,"ref":"마태복음 11장 28절","theme":"평강·쉼","tags":["평강·쉼","치유·회복"],"title":"다 내게로 오라","scene":"scene-attic.webp","verses":[{"n":28,"text":"수고하고 무거운 짐진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라"}],"blessing":["수고하고 무거운 짐진 자, 주님께 나아가","참 쉼을 얻는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=mat&chap=11&sec=1"},{"id":34,"ref":"요한복음 15장 5절","theme":"형통·일터","tags":["형통·일터","지혜·인도"],"title":"나는 포도나무요","scene":"scene-sunrise.jpg","verses":[{"n":5,"text":"나는 포도나무요 너희는 가지니 저가 내 안에, 내가 저 안에 있으면 이 사람은 과실을 많이 맺나니 나를 떠나서는 너희가 아무 것도 할 수 없음이라"}],"blessing":["주님 안에 거하여 많은 열매를 맺고","주님이 기뻐하시는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=jhn&chap=15&sec=1"},{"id":35,"ref":"고린도후서 5장 17절","theme":"희망","tags":["희망","치유·회복"],"title":"새로운 피조물","scene":"scene-lantern.jpg","verses":[{"n":17,"text":"그런즉 누구든지 그리스도 안에 있으면 새로운 피조물이라 이전 것은 지나갔으니 보라 새것이 되었도다"}],"blessing":["그리스도 안에서 새로운 피조물이 된 우리","새것으로 걷는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=2co&chap=5&sec=1"},{"id":36,"ref":"갈라디아서 6장 9절","theme":"형통·일터","tags":["형통·일터","희망"],"title":"때가 이르매 거두리라","scene":"scene-wheat.webp","verses":[{"n":9,"text":"우리가 선을 행하되 낙심하지 말찌니 피곤하지 아니하면 때가 이르매 거두리라"}],"blessing":["선을 행하되 낙심하지 않고","때가 이르매 거두는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=gal&chap=6&sec=1"},{"id":37,"ref":"에베소서 3장 20~21절","theme":"축복","tags":["축복","희망"],"title":"넘치도록 능히 하실 이","scene":"scene-church.jpg","verses":[{"n":20,"text":"우리 가운데서 역사하시는 능력대로 우리의 온갖 구하는 것이나 생각하는 것에 더 넘치도록 능히 하실 이에게"},{"n":21,"text":"교회 안에서와 그리스도 예수 안에서 영광이 대대로 영원 무궁하기를 원하노라 아멘"}],"blessing":["구하는 것과 생각하는 것에 더 넘치도록","주님이 능히 하실 줄 믿습니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=eph&chap=3&sec=1"},{"id":38,"ref":"데살로니가전서 5장 16~18절","theme":"평강·쉼","tags":["평강·쉼","축복"],"title":"항상 기뻐하라","scene":"scene-window.webp","verses":[{"n":16,"text":"항상 기뻐하라"},{"n":17,"text":"쉬지 말고 기도하라"},{"n":18,"text":"범사에 감사하라 이는 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라"}],"blessing":["항상 기뻐하고 쉬지 말고 기도하며","범사에 감사하는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=1th&chap=5&sec=1"},{"id":39,"ref":"역대상 4장 10절","theme":"축복","tags":["축복","해결"],"title":"복에 복을 더하사","scene":"scene-blossom.webp","verses":[{"n":10,"text":"야베스가 이스라엘 하나님께 아뢰어 가로되 원컨대 주께서 내게 복에 복을 더 하사 나의 지경을 넓히시고 주의 손으로 나를 도우사 나로 환난을 벗어나 근심이 없게 하옵소서 하였더니 하나님이 그 구하는 것을 허락하셨더라"}],"blessing":["주께서 복에 복을 더하사 지경을 넓혀 주시길","환난을 벗어나 근심 없는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=1ch&chap=4&sec=1"},{"id":40,"ref":"잠언 10장 22절","theme":"축복","tags":["축복","형통·일터"],"title":"복을 주시므로","scene":"scene-wheat.webp","verses":[{"n":22,"text":"여호와께서 복을 주시므로 사람으로 부하게 하시고 근심을 겸하여 주지 아니하시느니라"}],"blessing":["여호와께서 복을 주시므로","근심을 겸하여 주지 않으시는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=pro&chap=10&sec=1"},{"id":41,"ref":"요한복음 3장 16절","theme":"사랑","tags":["사랑","희망"],"title":"이처럼 사랑하사","scene":"scene-love.jpg","verses":[{"n":16,"text":"하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라"}],"blessing":["하나님이 세상을 이처럼 사랑하사","독생자를 주신 그 사랑 안에 거하시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=jhn&chap=3&sec=1"},{"id":42,"ref":"요한일서 4장 18절","theme":"사랑","tags":["사랑","평강·쉼"],"title":"온전한 사랑","scene":"scene-window.webp","verses":[{"n":18,"text":"사랑 안에 두려움이 없고 온전한 사랑이 두려움을 내어 쫓나니 두려움에는 형벌이 있음이라 두려워하는 자는 사랑 안에서 온전히 이루지 못하였느니라"}],"blessing":["사랑 안에 두려움이 없으니","온전한 사랑으로 두려움을 내어 쫓는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=1jn&chap=4&sec=1"},{"id":43,"ref":"예레미야 33장 3절","theme":"해결","tags":["해결","희망"],"title":"크고 비밀한 일","scene":"scene-breakthrough.jpg","verses":[{"n":3,"text":"너는 내게 부르짖으라 내가 네게 응답하겠고 네가 알지 못하는 크고 비밀한 일을 네게 보이리라"}],"blessing":["부르짖으면 응답하시고 크고 비밀한 일을","보여 주시는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=jer&chap=33&sec=1"},{"id":44,"ref":"마태복음 7장 7절","theme":"해결","tags":["해결","희망"],"title":"구하라 두드리라","scene":"scene-breakthrough.jpg","verses":[{"n":7,"text":"구하라 그러면 너희에게 주실 것이요 찾으라 그러면 찾을 것이요 문을 두드리라 그러면 너희에게 열릴 것이니"}],"blessing":["구하면 주시고 찾으면 찾고 두드리면 열리는","기도의 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=mat&chap=7&sec=1"},{"id":45,"ref":"시편 50편 15절","theme":"해결","tags":["해결","보호"],"title":"환난 날에 부르라","scene":"scene-lighthouse.webp","verses":[{"n":15,"text":"환난 날에 나를 부르라 내가 너를 건지리니 네가 나를 영화롭게 하리로다"}],"blessing":["환난 날에 주님을 부르면 건져 주시니","넉넉히 이기고 영화롭게 하시는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=50&sec=1"},{"id":46,"ref":"시편 91편 1~2절","theme":"보호","tags":["보호","평강·쉼"],"title":"지존자의 그늘 아래","scene":"scene-shelter.jpg","verses":[{"n":1,"text":"지존자의 은밀한 곳에 거하는 자는 전능하신 자의 그늘 아래 거하리로다"},{"n":2,"text":"내가 여호와를 가리켜 말하기를 저는 나의 피난처요 나의 요새요 나의 의뢰하는 하나님이라 하리니"}],"blessing":["지존자의 은밀한 곳에 거하며","전능하신 그늘 아래 안식하는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=91&sec=1"},{"id":47,"ref":"시편 147편 3절","theme":"치유·회복","tags":["치유·회복","사랑"],"title":"상처를 싸매시는 주","scene":"scene-healing.jpg","verses":[{"n":3,"text":"상심한 자를 고치시며 저희 상처를 싸매시는도다"}],"blessing":["상심한 마음과 상처를 주님이 고치시고","싸매 주시는 치유의 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=147&sec=1"},{"id":48,"ref":"요한삼서 1장 2절","theme":"치유·회복","tags":["치유·회복","축복"],"title":"영혼이 잘 됨같이","scene":"scene-lake.jpg","verses":[{"n":2,"text":"사랑하는 자여 네 영혼이 잘 됨같이 네가 범사에 잘 되고 강건하기를 내가 간구하노라"}],"blessing":["네 영혼이 잘 됨같이 범사에 잘 되고","강건하기를 간구하는 새해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=3jn&chap=1&sec=1"},{"id":49,"ref":"출애굽기 15장 26절","theme":"치유·회복","tags":["치유·회복","보호"],"title":"치료하는 여호와","scene":"scene-stream.webp","verses":[{"n":26,"text":"가라사대 너희가 너희 하나님 나 여호와의 말을 청종하고 나의 보기에 의를 행하며 내 계명에 귀를 기울이며 내 모든 규례를 지키면 내가 애굽 사람에게 내린 모든 질병의 하나도 너희에게 내리지 아니하리니 나는 너희를 치료하는 여호와임이니라"}],"blessing":["말씀에 귀 기울이고 지키면","치료하시는 여호와께서 지켜 주시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=exo&chap=15&sec=1"},{"id":50,"ref":"이사야 53장 5절","theme":"치유·회복","tags":["치유·회복","사랑"],"title":"나음을 입었도다","scene":"scene-lake.jpg","verses":[{"n":5,"text":"그가 찔림은 우리의 허물을 인함이요 그가 상함은 우리의 죄악을 인함이라 그가 징계를 받음으로 우리가 평화를 누리고 그가 채찍에 맞음으로 우리가 나음을 입었도다"}],"blessing":["그 채찍에 맞음으로 우리가 나음을 받았으니","새해에는 그 은혜로 온전히 회복되길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=isa&chap=53&sec=1"},{"id":51,"ref":"예레미야 17장 14절","theme":"치유·회복","tags":["치유·회복","해결"],"title":"나를 고치소서","scene":"scene-stream.webp","verses":[{"n":14,"text":"여호와여 주는 나의 찬송이시오니 나를 고치소서 그리하시면 내가 낫겠나이다 나를 구원하소서 그리하시면 내가 구원을 얻으리이다"}],"blessing":["주는 나의 찬송이시오니","나를 고치시고 구원하시는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=jer&chap=17&sec=1"},{"id":52,"ref":"말라기 4장 2절","theme":"치유·회복","tags":["치유·회복","희망"],"title":"의로운 해가 떠올라","scene":"scene-healing.jpg","verses":[{"n":2,"text":"내 이름을 경외하는 너희에게는 의로운 해가 떠올라서 치료하는 광선을 발하리니 너희가 나가서 외양간에서 나온 송아지 같이 뛰리라"}],"blessing":["의로운 해가 떠올라 치료하는 광선을 발하니","주의 빛 아래 건강하게 뛰노시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=mal&chap=4&sec=1"},{"id":53,"ref":"여호수아 24장 15절","theme":"가정·화목","tags":["가정·화목","축복"],"title":"나와 내 집은","scene":"scene-home.jpg","verses":[{"n":15,"text":"만일 여호와를 섬기는 것이 너희에게 좋지 않게 보이거든 너희 열조가 강 저편에서 섬기던 신이든지 혹 너희의 거하는 땅 아모리 사람의 신이든지 너희 섬길 자를 오늘날 택하라 오직 나와 내 집은 여호와를 섬기겠노라"}],"blessing":["오직 나와 내 집은 여호와를 섬기겠노라","가정마다 주님을 모시고 섬기는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=jos&chap=24&sec=1"},{"id":54,"ref":"시편 128편 1~2절","theme":"가정·화목","tags":["가정·화목","형통·일터"],"title":"복되고 형통하리로다","scene":"scene-attic.webp","verses":[{"n":1,"text":"여호와를 경외하며 그 도에 행하는 자마다 복이 있도다"},{"n":2,"text":"네가 네 손이 수고한대로 먹을 것이라 네가 복되고 형통하리로다"}],"blessing":["여호와를 경외하며 그 도에 행하는 자마다","복이 있고 형통하는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=128&sec=1"},{"id":55,"ref":"사도행전 16장 31절","theme":"가정·화목","tags":["가정·화목","사랑"],"title":"너와 네 집이 구원을","scene":"scene-home.jpg","verses":[{"n":31,"text":"가로되 주 예수를 믿으라 그리하면 너와 네 집이 구원을 얻으리라 하고"}],"blessing":["주 예수를 믿으라 그리하면","너와 네 집이 구원을 얻는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=act&chap=16&sec=1"},{"id":56,"ref":"잠언 17장 17절","theme":"가정·화목","tags":["가정·화목","사랑"],"title":"끊이지 않는 사랑","scene":"scene-olive.jpg","verses":[{"n":17,"text":"친구는 사랑이 끊이지 아니하고 형제는 위급한 때까지 위하여 났느니라"}],"blessing":["친구는 사랑이 끊이지 아니하고","형제는 위급한 때를 위하여 났느니라"],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=pro&chap=17&sec=1"},{"id":57,"ref":"골로새서 3장 14절","theme":"가정·화목","tags":["가정·화목","사랑"],"title":"온전하게 매는 띠","scene":"scene-olive.jpg","verses":[{"n":14,"text":"이 모든 것 위에 사랑을 더하라 이는 온전하게 매는 띠니라"}],"blessing":["이 모든 것 위에 사랑을 더하라","사랑으로 온전히 매어진 가정 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=col&chap=3&sec=1"},{"id":58,"ref":"시편 133편 1절","theme":"가정·화목","tags":["가정·화목","평강·쉼"],"title":"연합하여 동거함이","scene":"scene-attic.webp","verses":[{"n":1,"text":"형제가 연합하여 동거함이 어찌 그리 선하고 아름다운고"}],"blessing":["형제가 연합하여 동거함이","어찌 그리 선하고 아름다운고, 화목한 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=psa&chap=133&sec=1"},{"id":59,"ref":"전도서 3장 13절","theme":"형통·일터","tags":["형통·일터","축복"],"title":"낙을 누리는 선물","scene":"scene-work.jpg","verses":[{"n":13,"text":"사람마다 먹고 마시는 것과 수고함으로 낙을 누리는 것이 하나님의 선물인 줄을 또한 알았도다"}],"blessing":["먹고 마시고 수고함으로 낙을 누리는 것이","하나님의 선물인 줄 아는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=ecc&chap=3&sec=1"},{"id":60,"ref":"골로새서 3장 23절","theme":"형통·일터","tags":["형통·일터","지혜·인도"],"title":"주께 하듯하여라","scene":"scene-work.jpg","verses":[{"n":23,"text":"무슨 일을 하든지 마음을 다하여 주께 하듯하고 사람에게 하듯하지 말라"}],"blessing":["무슨 일을 하든지 마음을 다하여 주께 하듯","기쁘게 일하는 한 해 되시길 빕니다."],"url":"https://www.bskorea.or.kr/bible/korbibReadpage.php?version=HAN&book=col&chap=3&sec=1"}];
+const SCENES = ['scene-sunrise.jpg','scene-church.jpg','scene-lake.jpg','scene-path.jpg','scene-olive.jpg','scene-lantern.jpg','scene-walk.webp','scene-window.webp','scene-stream.webp','scene-lighthouse.webp','scene-blossom.webp','scene-wheat.webp','scene-attic.webp','scene-vine.webp','scene-healing.jpg','scene-home.jpg','scene-work.jpg','scene-love.jpg','scene-breakthrough.jpg','scene-shelter.jpg'];
+
+/* ── 실시간 기록 전송 훅 (기본 비활성) ──
+   NYB_LOG_ENDPOINT 에 Apps Script 웹앱의 /exec 주소(https://script.google.com/macros/s/…/exec)를
+   붙여 넣으면 말씀을 뽑을 때마다 비공개 시트로 기록이 쌓인다. (배포안내.md ②단계 — /dev 가 아니라 /exec)
+   비어 있으면(지금) 기록 전송 요청을 전혀 보내지 않는다. */
+const NYB_LOG_ENDPOINT = '';
+
+/* ── 저장은 조용히: view-only 링크·사생활 모드에서도 막히지 않게 ── */
+const _mem = {};
+const store = {
+  get(k){
+    try { const v = localStorage.getItem('nyb2027:' + k); return v !== null ? v : (_mem[k] != null ? _mem[k] : null); }
+    catch(e){ return _mem[k] != null ? _mem[k] : null; }
+  },
+  set(k, v){
+    _mem[k] = v;
+    try { localStorage.setItem('nyb2027:' + k, v); } catch(e){}
+  }
+};
+
+/* ── 이름별 뽑기 기록 (v16) — localStorage['nyb2027_by_name_v1'] = { "<정규화이름>": { cardId, name, ts, redrawUsed } }
+   한 폰을 여러 사람이 돌려 써도 이름마다 따로 기억한다. 각 이름은 처음 뽑기 1번 + ‘1회 다시 뽑기’ 1번까지(redrawUsed).
+   v12~v15의 기기 1회 잠금 키(nyb2027_once_v1)는 더 이상 쓰지 않고, 남아 있으면 시작할 때 지운다. ── */
+window.NYB_BY_NAME_KEY = window.NYB_BY_NAME_KEY || 'nyb2027_by_name_v1';
+const BY_NAME_KEY = window.NYB_BY_NAME_KEY;
+function readByNameRaw(){
+  try { const v = localStorage.getItem(BY_NAME_KEY); if (v !== null) return v; } catch(e){}
+  return _mem[BY_NAME_KEY] || null;
+}
+function loadByName(){
+  let o = null;
+  try { o = JSON.parse(readByNameRaw() || 'null'); } catch(e){}
+  if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+  return o;
+}
+function saveByName(map){
+  const s = JSON.stringify(map);
+  _mem[BY_NAME_KEY] = s;
+  try { localStorage.setItem(BY_NAME_KEY, s); } catch(e){}
+}
+function normName(raw){ return String(raw || '').trim().replace(/\s+/g, ''); }
+function getRecord(name){
+  const k = normName(name);
+  if (!k) return null;
+  const r = loadByName()[k];
+  if (r && Number.isInteger(r.cardId) && CARDS.some(c => c.id === r.cardId)) return r;
+  return null;
+}
+function setRecord(name, card, redrawUsed){
+  const map = loadByName();
+  const k = normName(name);
+  map[k] = { cardId: card.id, name: cleanName(name), ts: new Date().toISOString(), redrawUsed: !!redrawUsed };
+  saveByName(map);
+  return map[k];
+}
+function clearLegacyOnceKeys(){
+  try { localStorage.removeItem('nyb2027_once_v1'); } catch(e){}
+}
+
+const $ = id => document.getElementById(id);
+const polaroid = $('polaroid');
+const frontImg = $('frontImg'), frontTheme = $('frontTheme'), frontTitle = $('frontTitle'), frontToEl = $('frontTo');
+const backRef = $('backRef'), backVerse = $('backVerse'), backBless = $('backBless'), backToEl = $('backTo'), verseBox = $('verseBox');
+const shutter = $('shutter'), toastEl = $('toast'), backdrop = $('backdrop');
+const stageGuideText = $('stageGuideText');
+const btnLastHome = $('btnLastHome');
+const btnSaveCard = $('btnSaveCard');
+const nameInput = $('nameInput'), nameBox = $('nameBox');
+const btnDrawEl = $('btnDraw');
+
+let current = null;
+let currentName = '';
+let flipped = false;
+let openSheetId = null;
+let lastFocused = null;
+let toastTimer = null;
+let saveMode = 'card';                     /* 저장 시트에 지금 보여 주는 종류: 'card'(1080×1620) | 'wallpaper'(1080×2340) */
+let saveOutputs = { card: null, wallpaper: null };  /* 종류별로 만들어 둔 저장용 이미지 결과 */
+let saveKey = '';                          /* 그 결과가 어느 카드·이름의 것인지 (카드가 바뀌면 버림) */
+let saveToken = 0;                         /* 합성이 끝났을 때 그사이 카드가 바뀌었는지 가리는 순번 */
+
+let seenSet = new Set();
+try {
+  const rawSeen = JSON.parse(store.get('seen') || '[]');
+  if (Array.isArray(rawSeen)) seenSet = new Set(rawSeen.filter(n => Number.isInteger(n)));
+} catch(e){}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ── 이름 ── */
+function cleanName(raw){ return String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 12); }
+/* 이름 규칙(v20): 완성형 한글 음절(가-힣)과 공백만 — 숫자·영어·분리된 자음/모음(ㄱ-ㅎ, ㅏ-ㅣ)·기호 불가 */
+const NAME_RULE_MSG = '완성된 한글 이름만 입력해 주세요\n(숫자·영어·자음/모음 분리 불가)';
+const NAME_EMPTY_MSG = '이름을 먼저 적어 주세요. 이름을 적으면 나만의 말씀 카드를 뽑아 드려요.';
+function isValidName(raw){
+  const s = cleanName(raw);
+  return !!s && /^[가-힣]+(?: [가-힣]+)*$/.test(s);
+}
+let nameErrOn = false;      /* 지금 떠 있는 안내가 이름 규칙 오류인지 */
+let nameComposing = false;  /* 한글 IME 조합 중 — 조합 중에는 검사·안내를 보류한다 */
+function callName(raw){
+  const n = cleanName(raw).replace(/님$/, '');
+  return n ? n + '님' : '성도님';
+}
+function toLineText(name){ return '27년 ' + callName(name) + '께 주시는 말씀'; }
+function frontLineText(name){ return '27년 ' + callName(name) + '께 주시는 말씀'; }
+function refreshNameState(){
+  /* 이름 입력이 바뀔 때마다 이름별 기록을 조회해 홈 버튼을 바꾼다 */
+  updateNameLookup();
+}
+/* 입력한 이름의 상태 — 'new'(처음 보는 이름) / 'existing'(기록 있음 · 다시 뽑기 1회 남음) / 'used'(다시 뽑기까지 씀) */
+function nameLookupState(name){
+  const rec = name ? getRecord(name) : null;
+  if (!rec) return 'new';
+  return rec.redrawUsed ? 'used' : 'existing';
+}
+function updateNameLookup(){
+  if (!nameInput) return;
+  const name = cleanName(nameInput.value);
+  const valid = isValidName(name);
+  /* 규칙에 맞는 한글 이름일 때만 저장된 기록(2버튼/사용됨)을 조회한다 — 잘못된 글자가 섞이면 기본 상태 */
+  const state = valid ? nameLookupState(name) : 'new';
+  const wrap = $('drawBtns'), btnSee = $('btnSee'), btnAgain = $('btnAgain'), note = $('redrawNote');
+  btnDrawEl.hidden = state !== 'new';
+  if (btnSee) btnSee.hidden = state === 'new';
+  if (btnAgain){ btnAgain.hidden = state !== 'existing'; btnAgain.disabled = state !== 'existing'; }
+  if (wrap) wrap.classList.toggle('multi', state === 'existing');
+  if (note) note.hidden = state !== 'used';
+  btnDrawEl.classList.toggle('waiting', state === 'new' && !valid);
+  syncLastHomeWithLookup(state);
+  /* 잘못된 글자가 들어 있으면(조합 중이 아닐 때) 빨간 테두리와 안내 문구를 보여 주고, 고치면 바로 지운다 */
+  if (name && !valid){
+    showNameNotice(NAME_RULE_MSG, false);
+  } else {
+    clearNameNotice();
+  }
+}
+/* v19: 이름별 조회로 대체된 홈 보조 버튼 — 어떤 경우에도 숨김(저장값 nyb2027:mine 은 그대로 둔다) */
+function syncLastHomeWithLookup(stateArg){
+  if (btnLastHome) btnLastHome.hidden = true;
+}
+function shakeName(msg, ms){
+  nameBox.classList.remove('shake');
+  void nameBox.offsetWidth;
+  nameBox.classList.add('shake');
+  try {
+    nameInput.focus({ preventScroll: true });
+    if (nameInput.scrollIntoView) nameInput.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } catch(e){ try { nameInput.focus(); } catch(_){} }
+  toast(msg, ms || 2600);
+}
+/* 이름 규칙 안내 — shake 면 흔들림+포커스까지, 아니면 조용히 안내 문구만(실시간 입력용) */
+function showNameNotice(msg, shake){
+  if (shake) shakeName(msg, 4600);
+  else toast(msg, 4600);
+  nameErrOn = true;
+  if (nameBox) nameBox.classList.add('invalid');
+}
+function clearNameNotice(){
+  if (nameBox) nameBox.classList.remove('invalid');
+  if (!nameErrOn) return;
+  nameErrOn = false;
+  clearTimeout(toastTimer);
+  toastEl.classList.remove('show');
+}
+/* 이름 확인 — 규칙에 맞으면 이름을 돌려주고, 아니면 홈에 머문 채 흔들림+안내 */
+function checkedName(){
+  const name = cleanName(nameInput && nameInput.value);
+  if (!name){ showNameNotice(NAME_EMPTY_MSG, true); return ''; }
+  if (!isValidName(name)){ showNameNotice(NAME_RULE_MSG, true); return ''; }
+  clearNameNotice();
+  return name;
+}
+
+/* ── 화면 ── */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(el => el.classList.toggle('on', el.id === id));
+  /* 홈 화면으로 들어올 때마다 이름 입력 칸은 빈칸·편집 가능 상태로 리셋 — 다음 사람이 바로 이어서 적을 수 있다 */
+  if (id === 'home' && nameInput){
+    nameInput.readOnly = false;
+    nameInput.disabled = false;
+    nameInput.value = '';
+    nameComposing = false;
+    refreshNameState();
+  }
+  window.scrollTo(0, 0);
+}
+
+/* ── 토스트 ── */
+function toast(msg, ms){
+  nameErrOn = false;
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 2600);
+}
+
+/* ── 카드 뒤집기 · 크기 맞춤 ── */
+function layoutCard(){
+  const w = polaroid.clientWidth || 340;
+  const u = Math.max(0.55, Math.min(1.3, w / 340));
+  polaroid.style.setProperty('--u', u.toFixed(4));
+  /* v21: 뒷면 장절 + 주제·개역한글 배지가 한 줄에 들어가도록 장절 글씨를 줄여 맞춘다 */
+  const refRow = backRef && backRef.parentElement;
+  const refBadges = document.getElementById('refBadges');
+  if (refRow && refBadges && refRow.clientWidth > 0 && backRef){
+    const avail = refRow.clientWidth - refBadges.offsetWidth - 8;
+    let rfs = Math.round(15 * u * 10) / 10;
+    backRef.style.fontSize = rfs.toFixed(1) + 'px';
+    let rg = 0;
+    while (backRef.scrollWidth > avail && rfs > 8 && rg < 80){ rfs -= 0.5; backRef.style.fontSize = rfs.toFixed(1) + 'px'; rg++; }
+  }
+  let fs = Math.round(32 * u * 10) / 10;
+  const minFs = Math.round(21 * u * 10) / 10;
+  backVerse.style.fontSize = fs.toFixed(1) + 'px';
+  let guard = 0;
+  while (verseBox.scrollHeight > verseBox.clientHeight + 1 && fs > minFs && guard < 140){
+    fs -= 0.5;
+    backVerse.style.fontSize = fs.toFixed(1) + 'px';
+    guard++;
+  }
+}
+
+function setAriaState(){
+  if (!current) return;
+  polaroid.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+  polaroid.setAttribute('aria-label', flipped
+    ? current.ref + ' 말씀 뒷면. 누르면 카드 앞면으로 돌아갑니다.'
+    : current.title + ' 카드 앞면. 누르면 말씀을 읽을 수 있게 뒤집힙니다.');
+}
+
+function updateGuideText(){
+  if (!stageGuideText) return;
+  stageGuideText.textContent = flipped
+    ? '‘내 말씀 저장하기’로 간직해 보세요!'
+    : '카드를 눌러 뒤집어 보세요!';
+}
+
+function setSaveVisible(){
+  if (btnSaveCard) btnSaveCard.hidden = !flipped;
+}
+
+function toggleFlip(){
+  if (!current) return;
+  flipped = !flipped;
+  polaroid.classList.toggle('flipped', flipped);
+  setAriaState();
+  updateGuideText();
+  setSaveVisible();
+  if (flipped) setTimeout(layoutCard, 40);
+}
+
+/* 앞면 배경 그림을 카드의 장면 그림과 맞춘다.
+   - 저장용 그림은 loadImg() 가 만드는 독립 Image 만 쓴다(화면의 #frontImg 엘리먼트를 캐시에 넣지 않는다).
+   - 화면에서도 새 그림이 준비될 때까지 이전 카드의 그림을 잠시 감춰, 다른 카드의 배경이 남아 보이지 않게 한다. */
+let frontSceneSeq = 0;
+function setFrontScene(card){
+  const src = sceneSrcFor(card);
+  const seq = ++frontSceneSeq;
+  frontImg.alt = card.theme + ' 분위기의 그림 — ' + card.title;
+  /* 저장 합성용 독립 Image 을 미리 불러 둔다 — 화면에 이미 같은 그림이 떠 있어도 캐시는 늘 채워 둔다 */
+  const pre = loadImg(src);
+  if (frontImg.getAttribute('src') === src && frontImg.complete && frontImg.naturalWidth > 0){
+    frontImg.classList.remove('swapping');
+    return;
+  }
+  frontImg.classList.add('swapping');
+  const reveal = () => {
+    if (seq !== frontSceneSeq) return;
+    if (frontImg.getAttribute('src') !== src) frontImg.src = src;
+    if (frontImg.complete && frontImg.naturalWidth > 0){ frontImg.classList.remove('swapping'); return; }
+    const done = () => { if (seq === frontSceneSeq) frontImg.classList.remove('swapping'); };
+    frontImg.onload = done; frontImg.onerror = done;
+    setTimeout(done, 1200);   /* 이미지 이벤트가 오지 않아도 사진이 가려진 채 남지 않게 */
+  };
+  pre.then(reveal).catch(() => {
+    if (seq !== frontSceneSeq) return;
+    frontImg.src = src;
+    setTimeout(() => { if (seq === frontSceneSeq) frontImg.classList.remove('swapping'); }, 600);
+  });
+}
+
+function renderCard(card, startFlipped, name){
+  current = card;
+  /* 다른 카드로 바뀌면 이전 카드의 저장 미리보기는 남기지 않는다 */
+  if (openSheetId !== 'sheetSave') resetSavePreview();
+  if (name != null) currentName = cleanName(name) || currentName;
+  const nm = currentName || cleanName(nameInput && nameInput.value);
+  /* 장면 그림을 미리 불러 두어(loadImg 독립 캐시) 화면 앞면과 ‘내 말씀 저장하기’ 합성이 같은 파일을 쓰게 한다 */
+  setFrontScene(card);
+  frontTheme.textContent = card.theme;
+  frontTitle.textContent = card.title;
+  frontToEl.textContent = frontLineText(nm);
+  backToEl.textContent = toLineText(nm);
+  backRef.textContent = card.ref;
+  const backThemeEl = document.getElementById('backTheme');
+  if (backThemeEl) backThemeEl.textContent = card.theme;
+  backVerse.innerHTML = card.verses.map(v =>
+    '<p>' + (card.verses.length > 1 ? '<span class="vn">' + v.n + '</span>' : '') + escapeHtml(v.text) + '</p>'
+  ).join('');
+  backBless.innerHTML = card.blessing.map(escapeHtml).join('<br>');
+  flipped = !!startFlipped;
+  polaroid.classList.toggle('flipped', flipped);
+  setAriaState();
+  updateGuideText();
+  setSaveVisible();
+  layoutCard();
+  requestAnimationFrame(layoutCard);
+  polaroid.classList.remove('slide');
+  void polaroid.offsetWidth;
+  polaroid.classList.add('slide');
+}
+
+function pickCardExcluding(ids){
+  const ex = new Set((ids || []).filter(n => Number.isInteger(n)));
+  let pool = CARDS.filter(c => !seenSet.has(c.id) && !ex.has(c.id));
+  if (!pool.length){
+    seenSet = new Set();
+    pool = CARDS.filter(c => !ex.has(c.id));
+    if (!pool.length) pool = CARDS.slice();
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function pickCard(){
+  return pickCardExcluding([current ? current.id : null]);
+}
+
+/* ── 내 말씀 기억 (기기 localStorage) ── */
+function getMine(){
+  try {
+    const m = JSON.parse(store.get('mine') || 'null');
+    if (m && Number.isInteger(m.cardId) && cleanName(m.name) && CARDS.some(c => c.id === m.cardId)) return m;
+  } catch(e){}
+  return null;
+}
+function updateLastButton(){
+  /* v19: 홈 맨 아래 ‘{이름}님의 말씀 다시 보기’ 보조 버튼은 이름별 조회로 대체되어 항상 숨긴다 */
+  if (!btnLastHome) return;
+  btnLastHome.hidden = true;
+  delete btnLastHome.dataset.id;
+  delete btnLastHome.dataset.name;
+}
+
+function markSeen(card){
+  seenSet.add(card.id);
+  store.set('seen', JSON.stringify(Array.from(seenSet)));
+  store.set('last', String(card.id));
+  store.set('mine', JSON.stringify({ name: currentName, cardId: card.id, savedAt: new Date().toISOString() }));
+  updateLastButton();
+}
+
+function flash(){
+  shutter.classList.remove('play');
+  void shutter.offsetWidth;
+  shutter.classList.add('play');
+  if (navigator.vibrate){ try { navigator.vibrate(12); } catch(e){} }
+}
+
+function startDraw(){
+  const name = checkedName();
+  if (!name) return;
+  /* 이미 기록이 있는 이름이면 새로 덮어쓰지 않고 그 사람의 카드를 열어 준다 */
+  if (getRecord(name)){ openExisting(); return; }
+  currentName = name;
+  store.set('name', name);
+  try { nameInput.blur(); } catch(e){}
+  showScreen('stage');
+  drawNew();
+}
+
+function drawNew(){
+  /* 처음 보는 이름 — 새 카드를 뽑아 이름별 기록에 redrawUsed:false 로 남긴다 */
+  if (!currentName) currentName = cleanName(nameInput && nameInput.value);
+  if (!currentName){
+    showScreen('home');
+    shakeName('이름을 먼저 적어 주세요.');
+    return;
+  }
+  const card = pickCard();
+  setRecord(currentName, card, false);
+  markSeen(card);
+  nybLogSend(card, currentName, '최초');   /* 실시간 기록 전송 — NYB_LOG_ENDPOINT 가 비면 아무 일도 안 하고, 실패해도 화면을 막지 않는다 */
+  flash();
+  setTimeout(() => { renderCard(card, false); }, 190);
+}
+
+/* 1회 다시 뽑기 — 직전 카드와 다른 새 카드로 한 번만 바꾼다(redrawUsed:true) */
+function redrawOnce(){
+  const raw = checkedName();
+  if (!raw) return;
+  const rec = getRecord(raw);
+  if (!rec || rec.redrawUsed){ updateNameLookup(); return; }
+  currentName = cleanName(rec.name) || raw;
+  store.set('name', currentName);
+  try { nameInput.blur(); } catch(e){}
+  const card = pickCardExcluding([rec.cardId, current ? current.id : null]);
+  setRecord(currentName, card, true);
+  markSeen(card);
+  nybLogSend(card, currentName, '1회 다시 뽑기');   /* 실시간 기록 전송 — NYB_LOG_ENDPOINT 가 비면 아무 일도 안 하고, 실패해도 화면을 막지 않는다 */
+  showScreen('stage');
+  updateNameLookup();
+  flash();
+  setTimeout(() => { renderCard(card, false); }, 190);
+}
+
+/* 이미 뽑은 거 보기 — 이름으로 찾은 기록의 카드를 그대로 연다 */
+function openExisting(){
+  const name = checkedName();
+  if (!name) return;
+  const rec = getRecord(name);
+  if (!rec) return;
+  const card = CARDS.find(c => c.id === rec.cardId);
+  if (!card) return;
+  currentName = cleanName(rec.name) || name;
+  store.set('name', currentName);
+  try { nameInput.blur(); } catch(e){}
+  showScreen('stage');
+  renderCard(card, true);
+}
+
+function onDrawClick(){
+  startDraw();
+}
+
+function onNameEnter(){
+  const name = checkedName();
+  if (!name) return;
+  if (nameLookupState(name) === 'new') startDraw(); else openExisting();
+}
+
+function openLastCard(){
+  const mine = getMine();
+  let card = null, name = '';
+  if (mine){ card = CARDS.find(c => c.id === mine.cardId); name = mine.name; }
+  if (!card){
+    const id = Number(btnLastHome && btnLastHome.dataset.id);
+    card = CARDS.find(c => c.id === id);
+    name = cleanName(btnLastHome && btnLastHome.dataset.name) || cleanName(nameInput && nameInput.value);
+  }
+  if (!card) return;
+  if (name){
+    currentName = name;   /* 입력 칸은 빈칸으로 둔 채 지난 말씀만 보여 준다 */
+  }
+  showScreen('stage');
+  renderCard(card, true);
+}
+
+/* ── 말씀 복사 ── */
+function cardCopyText(c){
+  const lines = [];
+  lines.push('대한예수교장로회 아름다운교회 · 2027 새해 말씀 한 장');
+  lines.push('');
+  lines.push(toLineText(currentName));
+  lines.push('');
+  lines.push('〈' + c.ref + ' · 개역한글〉');
+  c.verses.forEach(v => lines.push((c.verses.length > 1 ? v.n + '. ' : '') + v.text));
+  lines.push('');
+  lines.push(...c.blessing);
+  lines.push('');
+  lines.push('— 대한예수교장로회 아름다운교회');
+  return lines.join('\n');
+}
+
+async function copyCurrent(){
+  if (!current) return;
+  const text = cardCopyText(current);
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch(e){ ok = false; }
+  if (!ok){
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch(e){ ok = false; }
+  }
+  if (ok){
+    toast('말씀을 복사했어요. 어디든 붙여 넣어 보내세요.');
+    return;
+  }
+  const area = $('copyArea');
+  area.value = text;
+  showSheet('sheetCopy');
+  setTimeout(() => {
+    try { area.focus({ preventScroll: true }); area.select(); area.setSelectionRange(0, text.length); } catch(e){}
+  }, 460);
+}
+
+/* ── 시트 ── */
+function showSheet(id){
+  if (openSheetId === id){ closeSheet(); return; }
+  if (openSheetId) $(openSheetId).classList.remove('open');
+  lastFocused = document.activeElement;
+  openSheetId = id;
+  $(id).classList.add('open');
+  backdrop.classList.add('on');
+  document.documentElement.classList.add('locked');
+  const first = $(id).querySelector('[data-close]');
+  if (first) first.focus({ preventScroll: true });
+}
+
+function closeSheet(){
+  if (!openSheetId) return;
+  $(openSheetId).classList.remove('open');
+  openSheetId = null;
+  backdrop.classList.remove('on');
+  document.documentElement.classList.remove('locked');
+  if (lastFocused && lastFocused.focus) lastFocused.focus({ preventScroll: true });
+}
+
+function openPrayer(){ showSheet('sheetPrayer'); }
+
+/* ── 별 · 금빛 먼지 ── */
+function buildStars(){
+  const sky = $('sky');
+  const n = window.innerWidth < 600 ? 64 : 120;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++){
+    const s = document.createElement('span');
+    s.className = 'star' + (Math.random() < .12 ? ' big' : '');
+    const size = Math.random() < .85 ? (Math.random() * 1.8 + 0.8) : (Math.random() * 2.4 + 1.7);
+    s.style.left = (Math.random() * 100).toFixed(2) + '%';
+    s.style.top = (Math.random() * 70).toFixed(2) + '%';
+    s.style.width = size.toFixed(1) + 'px';
+    s.style.height = size.toFixed(1) + 'px';
+    s.style.setProperty('--d', (Math.random() * 4 + 2.4).toFixed(1) + 's');
+    s.style.setProperty('--dl', (-Math.random() * 4).toFixed(1) + 's');
+    frag.appendChild(s);
+  }
+  sky.appendChild(frag);
+}
+
+function startDust(){
+  const cv = $('dust');
+  if (!cv || !cv.getContext) return;
+  const ctx = cv.getContext('2d');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 1, H = 1, parts = [];
+  const COUNT = 26;
+
+  function resize(){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function make(){
+    parts = [];
+    for (let i = 0; i < COUNT; i++){
+      parts.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: Math.random() * 1.6 + 0.6,
+        vy: -(Math.random() * 0.20 + 0.07),
+        vx: (Math.random() - 0.5) * 0.10,
+        a: Math.random() * 0.40 + 0.22,
+        ph: Math.random() * Math.PI * 2,
+        sp: Math.random() * 0.018 + 0.006
+      });
+    }
+  }
+  function draw(t){
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < parts.length; i++){
+      const p = parts[i];
+      if (!reduce){
+        p.y += p.vy;
+        p.x += p.vx + Math.sin(t * p.sp + p.ph) * 0.08;
+        if (p.y < -12){ p.y = H + 12; p.x = Math.random() * W; }
+        if (p.x < -12) p.x = W + 12;
+        if (p.x > W + 12) p.x = -12;
+      }
+      const tw = 0.55 + 0.45 * Math.sin(t * p.sp * 1.6 + p.ph);
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,208,130,' + (p.a * tw).toFixed(3) + ')';
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (!reduce) requestAnimationFrame(draw);
+  }
+
+  resize(); make();
+  requestAnimationFrame(draw);
+  let rz = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => { resize(); make(); if (reduce) draw(0); }, 150);
+  });
+}
+
+/* ══ 말씀 카드 이미지(1080×1620 → 경량 JPG): 일러스트 + 개역한글 본문 + 이름 합성 ══ */
+const FONT = {
+  serif: '"Hahmlet","AppleMyungjo","NanumMyeongjo",serif',
+  display: '"Jua","Apple SD Gothic Neo",sans-serif',
+  pen: '"Nanum Pen","Nanum Pen Script","Gaegu","Apple SD Gothic Neo",sans-serif',
+  sans: '"Pretendard","Pretendard Variable",-apple-system,"Apple SD Gothic Neo",sans-serif'
+};
+/* 한 단계가 영원히 기다리지 않도록 시간 제한을 두는 도우미 */
+function withTimeout(promise, ms, label){
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => { if (!done){ done = true; reject(new Error(label || 'timeout')); } }, ms);
+    Promise.resolve(promise).then(
+      v => { if (!done){ done = true; clearTimeout(timer); resolve(v); } },
+      e => { if (!done){ done = true; clearTimeout(timer); reject(e); } }
+    );
+  });
+}
+const imgCache = {};
+function loadImg(src){
+  if (imgCache[src]) return imgCache[src];
+  /* 항상 독립된 new Image() 만 만들어 캐싱한다.
+     화면의 #frontImg 엘리먼트를 캐시에 넣으면, 다음 카드로 넘어가 frontImg.src 가 바뀐 뒤
+     예전 src 의 캐시가 ‘바뀐 다른 배경 사진’을 저장 카드에 그려 버리는 버그가 생긴다(절대 금지). */
+  imgCache[src] = new Promise((res, rej) => {
+    const im = new Image();
+    try { im.decoding = 'async'; } catch(e){}
+    im.onload = () => res(im);
+    im.onerror = () => { delete imgCache[src]; rej(new Error(String(src).slice(0, 5) === 'data:' ? 'data URI 그림을 읽지 못했어요' : 'image:' + src)); };
+    im.src = src;
+  });
+  return imgCache[src];
+}
+function rrPath(ctx, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function coverDraw(ctx, img, x0, y0, w, h){
+  /* naturalWidth/Height 사용: 원본 픽셀 기준으로 잘라 그린다 */
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const ir = iw / ih, tr = w / h;
+  let sx = 0, sy = 0, sw = iw, sh = ih;
+  if (ir > tr){ sw = ih * tr; sx = (iw - sw) / 2; }
+  else { sh = iw / tr; sy = (ih - sh) / 2; }
+  ctx.drawImage(img, sx, sy, sw, sh, x0, y0, w, h);
+}
+const CLOSING = '.,!?~·:;)]}」』”’';
+function wrapKorean(ctx, text, maxW){
+  const lines = [];
+  const words = String(text).split(' ');
+  let line = '';
+  for (let wi = 0; wi < words.length; wi++){
+    const w = words[wi];
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width <= maxW){ line = test; continue; }
+    if (line){ lines.push(line); line = ''; }
+    if (ctx.measureText(w).width <= maxW){ line = w; continue; }
+    for (let i = 0; i < w.length; i++){
+      const ch = w.charAt(i);
+      const t = line + ch;
+      if (line && ctx.measureText(t).width > maxW && CLOSING.indexOf(ch) === -1){
+        lines.push(line); line = ch;
+      } else {
+        line = t;
+      }
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/* 장면 그림 주소 — v15: assets/scenes-data.js 의 인라인 JPEG data URI를 먼저 쓴다.
+   iOS WKWebView 캔버스에서 파일 경로 그림을 그리면 toBlob/toDataURL 이 보안상 잠겨(tainted)
+   일러스트 없이 그라데이션만 나오던 문제를 막는다. data URI는 같은 출처로 취급되어 잠기지 않는다.
+   data URI가 없는 장면만 파일 경로로 떨어진다. */
+function sceneDataUri(scene){
+  const map = window.NYB_SCENE_DATA;
+  const v = map && typeof map[scene] === 'string' ? map[scene] : '';
+  return v.slice(0, 15) === 'data:image/jpeg' ? v : '';
+}
+function sceneSrcFor(card){
+  return sceneDataUri(card.scene) || ('assets/' + card.scene);
+}
+
+async function renderCardCanvas(card, name, opts){
+  const W = 1080, H = 1620;
+  const noScene = !!(opts && opts.noScene);
+  /* 폰트 준비 — Pickle 앱의 글꼴이 늦게 붙어도 무한히 기다리지 않게 0.9초까지만 */
+  try {
+    if (document.fonts && document.fonts.ready){
+      await withTimeout(document.fonts.ready, 900, 'fonts');
+    }
+  } catch(e){}
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  /* JPG로 저장해도 모서리가 검게 나오지 않게, 둥근 테두리 바깥까지 종이색으로 먼저 채운다 */
+  x.fillStyle = '#fffdf8'; x.fillRect(0, 0, W, H);
+  x.save();
+  rrPath(x, 0, 0, W, H, 44); x.clip();
+
+  /* 종이 바탕 */
+  const bg = x.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#fffdf8');
+  bg.addColorStop(1, '#fbf2df');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+
+  /* 상단 일러스트 (폴라로이드 사진 영역) — 인라인 data URI 먼저, 실패하면 assets/ 파일 경로를 한 번 더.
+     v15: 둘 다 실패하면 조용히 그라데이션으로 대신하지 않고 'image' 단계 오류로 알린다. */
+  const padX = 48, iy = 42, iw = W - padX * 2, ih = 760;
+  let img = null, sceneState = 'skipped';
+  if (!noScene){
+    const tries = [];
+    const inline = sceneDataUri(card.scene);
+    if (inline) tries.push({ src: inline, from: 'inline' });
+    tries.push({ src: 'assets/' + card.scene, from: 'file' });
+    let lastErr = null;
+    for (let ti = 0; ti < tries.length; ti++){
+      try {
+        img = await withTimeout(loadImg(tries[ti].src), 4000, 'timeout');
+        sceneState = tries[ti].from;
+        lastErr = null;
+        break;
+      } catch(e){ img = null; lastErr = e; }
+    }
+    if (!img){
+      const reason = lastErr ? (lastErr.message || String(lastErr)) : 'load failed';
+      const err = new Error(card.scene + ' — ' + reason);
+      err.stage = 'image';
+      throw err;
+    }
+  }
+  x.save();
+  rrPath(x, padX, iy, iw, ih, 18); x.clip();
+  if (img){
+    try { coverDraw(x, img, padX, iy, iw, ih); }
+    catch(e){
+      img = null; sceneState = 'drawerror';
+      const dErr = new Error(card.scene + ' — ' + ((e && e.message) ? e.message : 'draw failed'));
+      dErr.stage = 'image';
+      throw dErr;
+    }
+  }
+  if (!img){
+    /* noScene 디버그 옵션으로만 그리는 예비 여명 그라데이션 — saveMyCard 는 이 옵션을 쓰지 않는다 */
+    const fb = x.createLinearGradient(0, iy, 0, iy + ih);
+    fb.addColorStop(0, '#131a44'); fb.addColorStop(.55, '#5a3460'); fb.addColorStop(.86, '#c07047'); fb.addColorStop(1, '#f4b155');
+    x.fillStyle = fb; x.fillRect(padX, iy, iw, ih);
+  }
+  /* 사진 아래쪽에 아주 옅은 크림 페이드 */
+  const fade = x.createLinearGradient(0, iy + ih - 130, 0, iy + ih);
+  fade.addColorStop(0, 'rgba(253,248,236,0)');
+  fade.addColorStop(1, 'rgba(253,248,236,.26)');
+  x.fillStyle = fade; x.fillRect(padX, iy + ih - 130, iw, 130);
+  x.restore();
+  x.strokeStyle = 'rgba(140,100,60,.30)'; x.lineWidth = 2.5;
+  rrPath(x, padX, iy, iw, ih, 18); x.stroke();
+  window.NYB_PNG.sceneState = sceneState;
+
+  const cx = W / 2;
+
+  /* 27년 {이름}님께 주시는 말씀 */
+  const toLine = toLineText(name);
+  let tf = 40;
+  for (; tf >= 26; tf -= 2){
+    x.font = '600 ' + tf + 'px ' + FONT.serif;
+    if (x.measureText(toLine).width <= W - 150) break;
+  }
+  x.fillStyle = '#a06a2c'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(toLine, cx, 842);
+
+  /* 성경 장·절 + 주제 배지 + 개역한글 배지 */
+  const refY = 902;
+  x.font = '500 26px ' + FONT.sans;
+  const vw = x.measureText('개역한글').width + 36;
+  const bx = W - padX - vw;
+  rrPath(x, bx, refY - 27, vw, 54, 27);
+  x.strokeStyle = 'rgba(150,110,70,.6)'; x.lineWidth = 2.5; x.stroke();
+  x.fillStyle = '#8a6a48'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('개역한글', bx + vw / 2, refY + 1);
+
+  /* 주제 배지 — 개역한글 왼쪽에 단정한 칩으로 */
+  x.font = '600 26px ' + FONT.sans;
+  const thw = x.measureText(card.theme).width + 30;
+  const bxTh = bx - 10 - thw;
+  rrPath(x, bxTh, refY - 27, thw, 54, 27);
+  x.fillStyle = 'rgba(232,144,47,.16)'; x.fill();
+  x.strokeStyle = 'rgba(190,120,45,.6)'; x.lineWidth = 2.5; x.stroke();
+  x.fillStyle = '#8a4d12'; x.fillText(card.theme, bxTh + thw / 2, refY + 1);
+
+  x.textAlign = 'left'; x.fillStyle = '#8a4c12'; x.textBaseline = 'middle';
+  let rf = 46;
+  for (; rf >= 26; rf -= 2){
+    x.font = '700 ' + rf + 'px ' + FONT.serif;
+    if (x.measureText(card.ref).width <= bxTh - padX - 26) break;
+  }
+  x.fillText(card.ref, padX + 14, refY + 2);
+
+  /* 말씀 본문 */
+  const vx = padX + 14, maxW = W - vx * 2;
+  const verseTop = 942;
+  const signY = H - 64;                        /* 1556 */
+  const blessH = 46;
+  const blessLastY = signY - 78;               /* 1478 */
+  const blessFirstY = blessLastY - blessH * (card.blessing.length - 1);
+  const ornY = blessFirstY - 40;
+  const verseBottom = ornY - 22;
+
+  const multi = card.verses.length > 1;
+  let fs = 86, blocks = [], total = 0, lh = 0;
+  function measure(fontSize){
+    lh = Math.round(fontSize * 1.42);
+    const gap = Math.round(fontSize * 0.28);
+    blocks = []; total = 0;
+    card.verses.forEach(v => {
+      const prefix = multi ? String(v.n) : '';
+      let prefW = 0;
+      if (prefix){
+        x.font = '700 ' + Math.round(fontSize * 0.46) + 'px ' + FONT.sans;
+        prefW = x.measureText(prefix).width + 16;
+      }
+      x.font = '400 ' + fontSize + 'px ' + FONT.pen;
+      const lines = wrapKorean(x, v.text, maxW - prefW);
+      blocks.push({ prefix, prefW, lines });
+      total += lines.length * lh + gap;
+    });
+    total -= Math.round(fontSize * 0.28);
+  }
+  for (; fs >= 46; fs -= 2){
+    measure(fs);
+    if (total <= verseBottom - verseTop) break;
+  }
+  if (total > verseBottom - verseTop){
+    /* 아주 긴 구절의 안전 여유: 더 줄여서라도 절대 잘리지 않게 */
+    for (; fs >= 30; fs -= 2){
+      measure(fs);
+      if (total <= verseBottom - verseTop) break;
+    }
+  }
+  window.NYB_PNG.last = { fs: fs, lines: blocks.reduce((a, b) => a + b.lines.length, 0), height: total, area: verseBottom - verseTop, refFont: rf };
+  let vy = verseTop + Math.max(0, (verseBottom - verseTop - total) / 2) + Math.round(fs * 0.94);
+  blocks.forEach(b => {
+    b.lines.forEach((ln, i) => {
+      x.fillStyle = '#3a2412';
+      x.font = '400 ' + fs + 'px ' + FONT.pen;
+      const lw = x.measureText(ln).width;
+      const hasPre = (i === 0 && !!b.prefix);
+      if (hasPre){
+        /* 절 번호가 붙는 첫 줄: (번호 + 본문) 전체 폭을 가운데(cx)에 맞춘다 */
+        x.fillStyle = '#b4762e';
+        x.font = '700 ' + Math.round(fs * 0.46) + 'px ' + FONT.sans;
+        x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+        x.fillText(b.prefix, cx - (b.prefW + lw) / 2 + 2, vy - Math.round(fs * 0.62));
+      }
+      x.fillStyle = '#3a2412';
+      x.font = '400 ' + fs + 'px ' + FONT.pen;
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.fillText(ln, hasPre ? cx + b.prefW / 2 : cx, vy);
+      vy += lh;
+    });
+    vy += Math.round(fs * 0.28);
+  });
+
+  /* 장식 별 + 새해 축복 + 서명 */
+  x.fillStyle = '#c48a3f'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '400 32px ' + FONT.sans;
+  x.fillText('✦', cx, ornY);
+
+  x.fillStyle = '#6b4320';
+  card.blessing.forEach((line, i) => {
+    let bf = 34;
+    for (; bf >= 26; bf -= 2){
+      x.font = '500 ' + bf + 'px ' + FONT.serif;
+      if (x.measureText(line).width <= W - 130) break;
+    }
+    x.fillText(line, cx, blessFirstY + i * blessH);
+  });
+
+  const signText = '대한예수교장로회 아름다운교회';
+  let sf = 31;
+  for (; sf >= 22; sf -= 1){
+    x.font = '400 ' + sf + 'px ' + FONT.display;
+    if (x.measureText(signText).width <= W - 110) break;
+  }
+  x.fillStyle = '#a06a2c';
+  x.fillText(signText, cx, signY);
+
+  x.restore();
+  return c;
+}
+
+/* ── 저장: 미리보기 시트 + <a download href="blob:..."> (Pickle 미니앱 iOS WKWebView 호환)
+   - v11까지는 1080×1620 PNG(약 2.1MB)를 data: URL로 걸고 한글 파일명을 썼다.
+     큰 data: URL·한글 파일명은 iOS WKWebView 공유 시트에서 조용히 실패할 수 있다.
+   - 이제는 1080×1620 JPG(품질 0.9, 보통 300~600KB)로 가볍게 만들어
+     버튼에는 blob: URL + 영문 파일명(2027-newyear-blessing.jpg)을 우선 걸고,
+     미리보기 <img>에는 data: URL을 넣어 길게 눌러 ‘사진에 저장’도 살려 둔다.
+   - 버튼을 누를 때는 추가 await 없이 이미 준비된 href로 바로 공유 시트가 열린다. ── */
+const SAVE_BASENAME = '2027-newyear-blessing';
+
+function canvasToBlob(canvas, type, quality){
+  return new Promise(resolve => {
+    let settled = false;
+    const done = b => { if (!settled){ settled = true; resolve(b || null); } };
+    try {
+      if (typeof canvas.toBlob !== 'function'){ done(null); return; }
+      canvas.toBlob(b => done(b), type, quality);
+      setTimeout(() => done(null), 3000);   /* toBlob이 응답하지 않으면 폴백으로 넘어간다 */
+    } catch(e){ done(null); }
+  });
+}
+function blobToDataURL(blob){
+  return new Promise((resolve, reject) => {
+    try {
+      const fr = new FileReader();
+      fr.onload = () => resolve(typeof fr.result === 'string' ? fr.result : '');
+      fr.onerror = () => reject(new Error('FileReader'));
+      fr.readAsDataURL(blob);
+    } catch(e){ reject(e); }
+  });
+}
+function dataUrlToBlob(dataUrl){
+  try {
+    const comma = dataUrl.indexOf(',');
+    if (comma < 0) return null;
+    const head = dataUrl.slice(0, comma), body = dataUrl.slice(comma + 1);
+    const mime = (head.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+    const bin = atob(body);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  } catch(e){ return null; }
+}
+
+async function exportCardImage(canvas){
+  /* 1순위: JPG blob → blob: URL(저장 버튼) + data: URL(미리보기) */
+  let blob = null;
+  try { blob = await canvasToBlob(canvas, 'image/jpeg', 0.9); } catch(e){ blob = null; }
+  if (blob && blob.size > 0){
+    let dataUrl = '';
+    try { dataUrl = await withTimeout(blobToDataURL(blob), 2000, 'file reader'); } catch(e){ dataUrl = ''; }
+    if (!dataUrl || dataUrl.indexOf('data:image/') !== 0){
+      try { dataUrl = canvas.toDataURL('image/jpeg', 0.9); } catch(e){ dataUrl = ''; }
+    }
+    let blobUrl = '';
+    try { blobUrl = URL.createObjectURL(blob); } catch(e){ blobUrl = ''; }
+    if (!blobUrl && !dataUrl) throw new Error('JPG 변환 결과가 비었어요');
+    return { mode: 'jpg', ext: 'jpg', bytes: blob.size, type: blob.type || 'image/jpeg', blobUrl: blobUrl, dataUrl: dataUrl };
+  }
+  /* 2순위: PNG data URL → 가능하면 blob: URL로 다시 감싸서 건다 */
+  let dataUrl = '';
+  try { dataUrl = canvas.toDataURL('image/png'); }
+  catch(e){ throw new Error('toDataURL: ' + (e && e.message ? e.message : 'blocked')); }
+  if (!dataUrl || dataUrl.indexOf('data:image/png') !== 0) throw new Error('toDataURL: empty');
+  const pngBlob = dataUrlToBlob(dataUrl);
+  let blobUrl = '';
+  if (pngBlob){ try { blobUrl = URL.createObjectURL(pngBlob); } catch(e){ blobUrl = ''; } }
+  return { mode: 'png', ext: 'png', bytes: (pngBlob && pngBlob.size) || Math.round(dataUrl.length * 3 / 4), type: 'image/png', blobUrl: blobUrl, dataUrl: dataUrl };
+}
+
+/* ══ 배경화면용 카드 이미지 (1080×2340 → 경량 JPG) ══
+   최신 아이폰·갤럭시 잠금화면 비율(약 9:19.5).
+   맨 위 약 400px(17%)는 잠금화면 시계·날짜가 올라가도 겹치지 않도록 밤하늘 그라데이션만 두고 비워 둔다.
+   그 아래 종이 카드 안에 일러스트 장면 · 27년 {이름}님께 주시는 말씀 · 장절 · 개역한글 본문 · 축복 · 서명을 담는다. */
+const WALL = {
+  W: 1080, H: 2340,
+  cardX: 54, cardY: 400, cardW: 972, cardH: 1830, cardR: 56,
+  pad: 42, photoH: 800, photoR: 26,
+  nameY: 1316, refY: 1390, verseTop: 1440, verseBottom: 1912,
+  ornY: 1950, blessLastY: 2088, blessH: 50, signY: 2170
+};
+
+async function renderWallpaperCanvas(card, name){
+  const W = WALL.W, H = WALL.H;
+  try {
+    if (document.fonts && document.fonts.ready){
+      await withTimeout(document.fonts.ready, 900, 'fonts');
+    }
+  } catch(e){}
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+
+  /* ── 밤하늘 → 여명 그라데이션 (앱 홈의 하늘과 같은 색) ── */
+  x.fillStyle = '#070b26'; x.fillRect(0, 0, W, H);
+  const sky = x.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#070b26'); sky.addColorStop(0.16, '#0a1033'); sky.addColorStop(0.30, '#131a44');
+  sky.addColorStop(0.45, '#221d52'); sky.addColorStop(0.58, '#3a2a60'); sky.addColorStop(0.70, '#6a3a5c');
+  sky.addColorStop(0.82, '#b2624b'); sky.addColorStop(0.92, '#e69a55'); sky.addColorStop(1, '#f4b155');
+  x.fillStyle = sky; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W / 2, H * 1.04, 30, W / 2, H * 1.04, W * 0.95);
+  glow.addColorStop(0, 'rgba(255,214,130,.50)'); glow.addColorStop(0.45, 'rgba(255,170,90,.20)'); glow.addColorStop(1, 'rgba(255,170,90,0)');
+  x.fillStyle = glow; x.fillRect(0, H * 0.55, W, H * 0.45);
+
+  /* ── 종이 카드 (그림자 → 바탕 → 테두리) ── */
+  const KX = WALL.cardX, KY = WALL.cardY, KW = WALL.cardW, KH = WALL.cardH;
+  x.save();
+  x.shadowColor = 'rgba(4,6,26,.55)'; x.shadowBlur = 56; x.shadowOffsetY = 22;
+  rrPath(x, KX, KY, KW, KH, WALL.cardR); x.fillStyle = '#fdf8ec'; x.fill();
+  x.restore();
+  x.save(); rrPath(x, KX, KY, KW, KH, WALL.cardR); x.clip();
+  const paper = x.createLinearGradient(0, KY, 0, KY + KH);
+  paper.addColorStop(0, '#fffdf8'); paper.addColorStop(1, '#fbf2df');
+  x.fillStyle = paper; x.fillRect(KX, KY, KW, KH);
+  x.restore();
+  x.strokeStyle = 'rgba(255,228,175,.38)'; x.lineWidth = 2.5;
+  rrPath(x, KX, KY, KW, KH, WALL.cardR); x.stroke();
+
+  /* ── 일러스트 장면 (인라인 data URI 먼저, 실패하면 assets/ 파일 경로) ── */
+  const padX = KX + WALL.pad, photoY = KY + WALL.pad, photoW = KW - WALL.pad * 2, photoH = WALL.photoH;
+  let img = null, sceneState = 'skipped';
+  {
+    const tries = [];
+    const inline = sceneDataUri(card.scene);
+    if (inline) tries.push({ src: inline, from: 'inline' });
+    tries.push({ src: 'assets/' + card.scene, from: 'file' });
+    let lastErr = null;
+    for (let ti = 0; ti < tries.length; ti++){
+      try {
+        img = await withTimeout(loadImg(tries[ti].src), 4000, 'timeout');
+        sceneState = tries[ti].from;
+        lastErr = null;
+        break;
+      } catch(e){ img = null; lastErr = e; }
+    }
+    if (!img){
+      const reason = lastErr ? (lastErr.message || String(lastErr)) : 'load failed';
+      const err = new Error(card.scene + ' — ' + reason);
+      err.stage = 'image';
+      throw err;
+    }
+  }
+  x.save(); rrPath(x, padX, photoY, photoW, photoH, WALL.photoR); x.clip();
+  try { coverDraw(x, img, padX, photoY, photoW, photoH); }
+  catch(e){
+    const dErr = new Error(card.scene + ' — ' + ((e && e.message) ? e.message : 'draw failed'));
+    dErr.stage = 'image';
+    throw dErr;
+  }
+  /* 사진 아래쪽에 아주 옅은 크림 페이드 */
+  const fade = x.createLinearGradient(0, photoY + photoH - 140, 0, photoY + photoH);
+  fade.addColorStop(0, 'rgba(253,248,236,0)');
+  fade.addColorStop(1, 'rgba(253,248,236,.26)');
+  x.fillStyle = fade; x.fillRect(padX, photoY + photoH - 140, photoW, 140);
+  x.restore();
+  x.strokeStyle = 'rgba(140,100,60,.30)'; x.lineWidth = 2.5;
+  rrPath(x, padX, photoY, photoW, photoH, WALL.photoR); x.stroke();
+  window.NYB_PNG.wallSceneState = sceneState;
+
+  const cx = W / 2;
+
+  /* 27년 {이름}님께 주시는 말씀 */
+  const toLine = toLineText(name);
+  let tf = 48;
+  for (; tf >= 30; tf -= 2){
+    x.font = '600 ' + tf + 'px ' + FONT.serif;
+    if (x.measureText(toLine).width <= photoW - 80) break;
+  }
+  x.fillStyle = '#a06a2c'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(toLine, cx, WALL.nameY);
+
+  /* 성경 장·절 + 주제 배지 + 개역한글 배지 */
+  const refY = WALL.refY;
+  x.font = '500 28px ' + FONT.sans;
+  const vw = x.measureText('개역한글').width + 36;
+  const bx = padX + photoW - vw;
+  rrPath(x, bx, refY - 29, vw, 58, 29);
+  x.strokeStyle = 'rgba(150,110,70,.6)'; x.lineWidth = 2.5; x.stroke();
+  x.fillStyle = '#8a6a48'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('개역한글', bx + vw / 2, refY + 1);
+
+  /* 주제 배지 — 개역한글 왼쪽에 단정한 칩으로 */
+  x.font = '600 28px ' + FONT.sans;
+  const thw = x.measureText(card.theme).width + 32;
+  const bxTh = bx - 10 - thw;
+  rrPath(x, bxTh, refY - 29, thw, 58, 29);
+  x.fillStyle = 'rgba(232,144,47,.16)'; x.fill();
+  x.strokeStyle = 'rgba(190,120,45,.6)'; x.lineWidth = 2.5; x.stroke();
+  x.fillStyle = '#8a4d12'; x.fillText(card.theme, bxTh + thw / 2, refY + 1);
+
+  x.textAlign = 'left'; x.fillStyle = '#8a4c12'; x.textBaseline = 'middle';
+  const refX = padX + 14;
+  let rf = 52;
+  for (; rf >= 28; rf -= 2){
+    x.font = '700 ' + rf + 'px ' + FONT.serif;
+    if (x.measureText(card.ref).width <= bxTh - refX - 18) break;
+  }
+  x.fillText(card.ref, refX, refY + 2);
+
+  /* 말씀 본문 — 상자 높이(verseTop~verseBottom)에 맞춰 글자 크기를 줄여 가며 한 번에 들어가게 */
+  const maxW = photoW - 28;
+  const verseTop = WALL.verseTop, verseBottom = WALL.verseBottom;
+  const multi = card.verses.length > 1;
+  let fs = 90, blocks = [], total = 0, lh = 0;
+  function measure(fontSize){
+    lh = Math.round(fontSize * 1.42);
+    const gap = Math.round(fontSize * 0.28);
+    blocks = []; total = 0;
+    card.verses.forEach(v => {
+      const prefix = multi ? String(v.n) : '';
+      let prefW = 0;
+      if (prefix){
+        x.font = '700 ' + Math.round(fontSize * 0.46) + 'px ' + FONT.sans;
+        prefW = x.measureText(prefix).width + 16;
+      }
+      x.font = '400 ' + fontSize + 'px ' + FONT.pen;
+      const lines = wrapKorean(x, v.text, maxW - prefW);
+      blocks.push({ prefix, prefW, lines });
+      total += lines.length * lh + gap;
+    });
+    total -= Math.round(fontSize * 0.28);
+  }
+  for (; fs >= 48; fs -= 2){
+    measure(fs);
+    if (total <= verseBottom - verseTop) break;
+  }
+  if (total > verseBottom - verseTop){
+    /* 아주 긴 구절의 안전 여유: 더 줄여서라도 절대 잘리지 않게 */
+    for (; fs >= 28; fs -= 2){
+      measure(fs);
+      if (total <= verseBottom - verseTop) break;
+    }
+  }
+  window.NYB_PNG.lastWall = { ref: card.ref, fs: fs, lines: blocks.reduce((a, b) => a + b.lines.length, 0), height: total, area: verseBottom - verseTop, refFont: rf };
+  let vy = verseTop + Math.max(0, (verseBottom - verseTop - total) / 2) + Math.round(fs * 0.94);
+  blocks.forEach(b => {
+    b.lines.forEach((ln, i) => {
+      x.fillStyle = '#3a2412';
+      x.font = '400 ' + fs + 'px ' + FONT.pen;
+      const lw = x.measureText(ln).width;
+      const hasPre = (i === 0 && !!b.prefix);
+      if (hasPre){
+        /* 절 번호가 붙는 첫 줄: (번호 + 본문) 전체 폭을 가운데(cx)에 맞춘다 */
+        x.fillStyle = '#b4762e';
+        x.font = '700 ' + Math.round(fs * 0.46) + 'px ' + FONT.sans;
+        x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+        x.fillText(b.prefix, cx - (b.prefW + lw) / 2 + 2, vy - Math.round(fs * 0.62));
+      }
+      x.fillStyle = '#3a2412';
+      x.font = '400 ' + fs + 'px ' + FONT.pen;
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.fillText(ln, hasPre ? cx + b.prefW / 2 : cx, vy);
+      vy += lh;
+    });
+    vy += Math.round(fs * 0.28);
+  });
+
+  /* 장식 별 + 새해 축복 + 서명 (배경화면 서명에는 · 2027 을 함께) */
+  x.fillStyle = '#c48a3f'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '400 36px ' + FONT.sans;
+  x.fillText('✦', cx, WALL.ornY);
+
+  x.fillStyle = '#6b4320';
+  const blessFirstY = WALL.blessLastY - WALL.blessH * (card.blessing.length - 1);
+  card.blessing.forEach((line, i) => {
+    let bf = 40;
+    for (; bf >= 26; bf -= 2){
+      x.font = '500 ' + bf + 'px ' + FONT.serif;
+      if (x.measureText(line).width <= photoW - 140) break;
+    }
+    x.fillText(line, cx, blessFirstY + i * WALL.blessH);
+  });
+
+  const signText = '대한예수교장로회 아름다운교회 · 2027';
+  let sf = 40;
+  for (; sf >= 26; sf -= 1){
+    x.font = '400 ' + sf + 'px ' + FONT.display;
+    if (x.measureText(signText).width <= photoW - 100) break;
+  }
+  x.fillStyle = '#a06a2c';
+  x.fillText(signText, cx, WALL.signY);
+
+  return c;
+}
+
+/* ── 저장 미리보기 시트: 말씀 카드(1080×1620) · 배경화면(1080×2340) 두 가지 ── */
+const SAVE_BASENAME_WALL = '2027-newyear-blessing-wallpaper';
+const SAVE_TIP = {
+  card: '사진 앱에 바로 저장하려면 <strong>위 이미지를 꾹 눌러 ‘사진에 저장’</strong>,<br>또는 아래 <strong>말씀 카드 저장하기</strong>를 누르면 공유 창이 열려요.',
+  wallpaper: '배경화면으로 쓰려면 <strong>위 이미지를 꾹 눌러 ‘사진에 저장’</strong>한 뒤,<br>또는 아래 <strong>배경화면 저장하기</strong>를 누르고 사진 앱에서 <strong>잠금화면 배경</strong>으로 골라 주세요.'
+};
+const SAVE_BTN_LABEL = { card: '말씀 카드 저장하기 (1080×1620)', wallpaper: '배경화면 저장하기 (1080×2340)' };
+const SAVE_SHEET_TITLE = { card: '내 말씀 카드 저장', wallpaper: '배경화면 저장' };
+
+function currentSaveKey(){
+  return current ? (current.id + '|' + cleanName(currentName || '')) : '';
+}
+
+function revokeSaveOutputs(){
+  ['card', 'wallpaper'].forEach(k => {
+    const o = saveOutputs && saveOutputs[k];
+    if (o && o.blobUrl){ try { URL.revokeObjectURL(o.blobUrl); } catch(e){} }
+  });
+  saveOutputs = { card: null, wallpaper: null };
+}
+
+function setSaveTabs(){
+  const tabC = $('tabSaveCard'), tabW = $('tabSaveWall');
+  const isWall = saveMode === 'wallpaper';
+  if (tabC){ tabC.classList.toggle('on', !isWall); tabC.setAttribute('aria-selected', isWall ? 'false' : 'true'); }
+  if (tabW){ tabW.classList.toggle('on', isWall); tabW.setAttribute('aria-selected', isWall ? 'true' : 'false'); }
+  const titleEl = $('sheetSaveTitle');
+  if (titleEl) titleEl.textContent = SAVE_SHEET_TITLE[isWall ? 'wallpaper' : 'card'];
+}
+
+/* 지금 saveMode 에 맞춰 미리보기·저장 버튼·안내를 그린다. (결과가 아직 없으면 ‘만드는 중’ 상태) */
+function renderSaveMode(){
+  const isWall = saveMode === 'wallpaper';
+  const out = saveOutputs[saveMode];
+  const img = $('saveImg'), a = $('saveDownload'), prev = $('savePreview'), tip = $('saveTip'), errEl = $('saveError');
+  setSaveTabs();
+  if (prev) prev.classList.toggle('wall', isWall);
+  if (tip) tip.innerHTML = SAVE_TIP[isWall ? 'wallpaper' : 'card'];
+  if (!out){
+    if (img){ try { img.removeAttribute('src'); } catch(e){} img.alt = isWall ? '배경화면 미리보기' : '내 말씀 카드 미리보기'; }
+    if (prev) prev.hidden = true;
+    if (tip) tip.hidden = true;
+    if (a){
+      try { a.removeAttribute('href'); a.removeAttribute('download'); } catch(e){}
+      a.setAttribute('aria-disabled', 'true');
+      a.textContent = SAVE_BTN_LABEL[isWall ? 'wallpaper' : 'card'];
+    }
+    if (errEl){ errEl.hidden = true; errEl.textContent = ''; }
+    if (window.NYB_PNG) window.NYB_PNG.lastSave = null;
+    return;
+  }
+  const href = out.blobUrl || out.dataUrl;
+  if (img){
+    img.src = out.dataUrl || href;
+    img.alt = (isWall ? '배경화면용 ' : '') + toLineText(currentName) + ' 카드 미리보기';
+  }
+  if (a){
+    a.href = href;
+    a.download = (isWall ? SAVE_BASENAME_WALL : SAVE_BASENAME) + '.' + out.ext;
+    a.removeAttribute('aria-disabled');
+    a.textContent = SAVE_BTN_LABEL[isWall ? 'wallpaper' : 'card'];
+  }
+  if (prev) prev.hidden = false;
+  if (tip) tip.hidden = false;
+  if (errEl){ errEl.hidden = true; errEl.textContent = ''; }
+  $('saveLead').textContent = callName(currentName) + (isWall ? '의 배경화면 카드가 완성됐어요.' : '의 말씀 카드가 완성됐어요.');
+  /* ‘만들고 있어요…’ 안내가 저장 버튼을 가리지 않게 미리 내린다 */
+  clearTimeout(toastTimer); toastEl.classList.remove('show');
+  if (openSheetId !== 'sheetSave') showSheet('sheetSave');
+  window.NYB_PNG.lastSave = {
+    kind: saveMode, mode: out.mode, bytes: out.bytes, type: out.type,
+    hrefType: href.slice(0, 5), download: a ? a.download : '',
+    width: isWall ? WALL.W : 1080, height: isWall ? WALL.H : 1620
+  };
+}
+
+/* 저장 미리보기 시트의 이전 내용을 비운다 — 새 카드를 만들기 전에 예전 미리보기·저장 주소가 남지 않게 */
+function resetSavePreview(){
+  revokeSaveOutputs();
+  saveKey = '';
+  saveToken++;
+  saveMode = 'card';
+  const img = $('saveImg');
+  if (img){ try { img.removeAttribute('src'); } catch(e){} img.alt = '내 말씀 카드 미리보기'; }
+  const a = $('saveDownload');
+  if (a){ try { a.removeAttribute('href'); a.removeAttribute('download'); } catch(e){} a.setAttribute('aria-disabled', 'true'); }
+  const prev = $('savePreview'); if (prev){ prev.hidden = true; prev.classList.remove('wall'); }
+  const tip = $('saveTip'); if (tip) tip.hidden = true;
+  const errEl = $('saveError'); if (errEl){ errEl.hidden = true; errEl.textContent = ''; }
+  setSaveTabs();
+  if (window.NYB_PNG) window.NYB_PNG.lastSave = null;
+}
+
+const SAVE_STAGE_LABEL = { image: '이미지 그리기', compose: '카드 그리기', export: '이미지 변환', prepare: '저장 준비' };
+function showSaveError(stage, e, kind){
+  const isWall = kind === 'wallpaper';
+  const label = SAVE_STAGE_LABEL[stage] || stage;
+  const raw = e ? ((e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || String(e))) : '알 수 없는 오류';
+  const img = $('saveImg'); try { img.removeAttribute('src'); } catch(_){}
+  const a = $('saveDownload');
+  const prev = $('savePreview'), tip = $('saveTip'), errEl = $('saveError');
+  if (prev) prev.hidden = true;
+  if (tip) tip.hidden = true;
+  try { a.removeAttribute('href'); a.removeAttribute('download'); } catch(_){}
+  a.setAttribute('aria-disabled', 'true');
+  a.textContent = SAVE_BTN_LABEL[isWall ? 'wallpaper' : 'card'];
+  if (errEl){
+    errEl.hidden = false;
+    errEl.textContent = '‘' + label + '’ 단계에서 멈췄어요 (' + raw + '). 잠시 뒤 다시 눌러 주세요.';
+  }
+  $('saveLead').textContent = (isWall ? '배경화면용 카드를' : '카드를') + ' 저장용 이미지로 만들지 못했어요.';
+  clearTimeout(toastTimer); toastEl.classList.remove('show');
+  if (openSheetId !== 'sheetSave') showSheet('sheetSave');
+  toast((isWall ? '배경화면용 카드를' : '카드를') + ' 저장용 이미지로 만들지 못했어요 (' + label + ' 단계)');
+  window.NYB_PNG.lastError = { stage: stage, kind: isWall ? 'wallpaper' : 'card', message: raw };
+}
+
+/* 한 종류(카드 또는 배경화면)의 저장용 이미지를 합성 → 미리보기 시트에 건다 */
+async function buildSaveOutput(kind){
+  if (!current) return null;
+  const name = currentName || cleanName(nameInput && nameInput.value);
+  if (!name) return null;
+  currentName = name;
+  const isWall = kind === 'wallpaper';
+  const token = ++saveToken;
+  const key = currentSaveKey();
+  saveMode = kind;
+  saveOutputs[kind] = null;
+  renderSaveMode();   /* 아직 결과가 없으니 ‘만드는 중’ 상태 */
+  $('saveLead').textContent = callName(name) + (isWall ? '의 배경화면 카드를 만들고 있어요…' : '의 말씀 카드를 만들고 있어요…');
+  toast(isWall ? '배경화면용 카드를 만들고 있어요…' : '말씀 카드를 만들고 있어요…');
+  let stage = 'compose';
+  try {
+    const canvas = isWall ? await renderWallpaperCanvas(current, name) : await renderCardCanvas(current, name);
+    stage = 'export';
+    /* v15: 캔버스가 잠겼을 때 일러스트 없는 그라데이션 카드로 조용히 대신 저장하지 않는다.
+       어떤 단계에서 왜 멈췄는지 #saveError 에 그대로 보여 준다. */
+    const out = await exportCardImage(canvas);
+    if (token !== saveToken || key !== currentSaveKey()) return null;   /* 그사이 다른 카드·종류로 바뀌었으면 버림 */
+    stage = 'prepare';
+    saveOutputs[kind] = out;
+    saveKey = key;
+    if (saveMode === kind) renderSaveMode();
+    return out;
+  } catch(e){
+    if (token !== saveToken) return null;
+    showSaveError((e && e.stage) ? e.stage : stage, e, kind);
+    return null;
+  }
+}
+
+/* 저장 시트 안의 ‘말씀 카드 / 배경화면’ 탭을 누를 때 */
+async function selectSaveMode(mode){
+  if (mode !== 'card' && mode !== 'wallpaper') return;
+  if (!current) return;
+  if (saveKey !== currentSaveKey()){   /* 다른 카드·이름으로 바뀌었으면 예전 결과를 버린다 */
+    revokeSaveOutputs();
+    saveToken++;
+    saveKey = '';
+  }
+  saveMode = mode;
+  if (saveOutputs[mode]){ renderSaveMode(); return; }
+  await buildSaveOutput(mode);
+}
+
+async function saveMyCard(){
+  if (!current) return;
+  const name = currentName || cleanName(nameInput && nameInput.value);
+  if (!name){
+    showScreen('home');
+    shakeName('이름을 먼저 적어 주세요.');
+    return;
+  }
+  currentName = name;
+  if (btnSaveCard && btnSaveCard.disabled) return;
+  if (btnSaveCard) btnSaveCard.disabled = true;
+  window.NYB_PNG.lastError = null;
+  /* 새 카드를 그리기 전에 이전 카드의 미리보기·blob 주소를 먼저 비운다(잔상 방지) */
+  resetSavePreview();
+  /* 기본은 지금까지처럼 말씀 카드(1080×1620) — 시트가 열린 뒤 ‘배경화면’ 탭으로 바꿀 수 있다 */
+  await buildSaveOutput('card');
+  if (btnSaveCard) btnSaveCard.disabled = false;
+}
+
+window.NYB_PNG = { compose: renderCardCanvas, composeWallpaper: renderWallpaperCanvas, save: saveMyCard, exportImage: exportCardImage, selectSaveMode: selectSaveMode };
+
+/* ── 실시간 기록 전송 (NYB_LOG_ENDPOINT 가 채워졌을 때만 동작) ──
+   - NYB_LOG_ENDPOINT 가 빈 문자열이면 네트워크 요청을 전혀 보내지 않는다(0 요청).
+   - 말씀을 뽑는 순간('최초' / '1회 다시 뽑기') 백그라운드로 POST 한다.
+       Content-Type: text/plain;charset=utf-8 (CORS 프리플라이트 없음), mode: 'no-cors'(응답 내용은 읽지 않음)
+       body: { name, ref, verse, scene, drawType, userAgent, imageBase64 }
+   - 합성한 말씀 카드의 경량 JPG(품질 0.72, 약 150~250KB)를 data:image/jpeg;base64 로 함께 실어 보내고,
+     이미지 합성·전송이 실패하면 이미지 없이 텍스트 기록만이라도 다시 보낸다.
+   - 어떤 실패도 뽑기·저장 화면을 막지 않는다(모든 오류는 조용히 삼킨다). ── */
+const NYB_LOG_KEEPALIVE_MAX = 60000;   /* 브라우저 keepalive 는 요청 본문 합계 64KB 제한 → 그보다 작을 때만 keepalive: true */
+const NYB_LOG_IMG_QUALITY = 0.72;
+
+function nybLogUrl(){
+  return (typeof NYB_LOG_ENDPOINT === 'string') ? NYB_LOG_ENDPOINT.trim() : '';
+}
+function nybLogVerse(card){
+  const multi = card.verses.length > 1;
+  return card.verses.map(v => (multi ? v.n + '. ' : '') + v.text).join(' ');
+}
+function nybLogPayload(card, name, drawType, imageBase64){
+  return JSON.stringify({
+    name: cleanName(name),
+    ref: card.ref,
+    verse: nybLogVerse(card),
+    scene: card.scene,
+    drawType: drawType,
+    userAgent: String(navigator.userAgent || '').slice(0, 200),
+    imageBase64: imageBase64 || ''
+  });
+}
+function nybLogByteLength(s){
+  try { if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s).length; } catch(e){}
+  return s.length;
+}
+function nybLogPost(url, bodyStr, keepalive){
+  const init = {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: bodyStr
+  };
+  /* keepalive: true — 화면을 옮기거나 페이지를 닫아도 전송이 끊기지 않게 (작은 본문에만) */
+  if (keepalive) init.keepalive = true;
+  return fetch(url, init);
+}
+async function nybLogThumb(card, name){
+  try {
+    const canvas = await renderCardCanvas(card, name);
+    const blob = await withTimeout(canvasToBlob(canvas, 'image/jpeg', NYB_LOG_IMG_QUALITY), 4000, 'log jpeg');
+    if (!blob || !blob.size) return '';
+    const dataUrl = await withTimeout(blobToDataURL(blob), 3000, 'log reader');
+    return (typeof dataUrl === 'string' && /^data:image\/(jpeg|png);base64,/.test(dataUrl)) ? dataUrl : '';
+  } catch(e){ return ''; }
+}
+async function nybLogSend(card, name, drawType){
+  const url = nybLogUrl();
+  const nm = cleanName(name);
+  if (!url || !card || !nm) return false;
+  const textBody = nybLogPayload(card, nm, drawType, '');
+  let img = '';
+  try { img = await nybLogThumb(card, nm); } catch(e){ img = ''; }
+  if (img){
+    const fullBody = nybLogPayload(card, nm, drawType, img);
+    const keep = nybLogByteLength(fullBody) <= NYB_LOG_KEEPALIVE_MAX;
+    try { await nybLogPost(url, fullBody, keep); return true; }
+    catch(e1){ /* 이미지 포함 전송 실패 → 아래에서 이미지 없이 텍스트만이라도 다시 보낸다 */ }
+  }
+  try { await nybLogPost(url, textBody, true); return true; }
+  catch(e2){ return false; }
+}
+
+/* ── 홈 양·봉투: 고개 갸웃은 머리 레이어 강체 회전(.lamb-head), 봉투 글씨는 여기서 순환.
+   봉투에 인쇄된 듯한 글자가 '사랑 → 축복 → 희망 → 평강 → 소망 → 감사 → 기쁨 → 은혜'로 약 3.15초마다 은은하게 바뀐다. ── */
+function initEnvelopeWords(){
+  const el = $('envWord');
+  if (!el) return;
+  const words = ['사랑', '축복', '희망', '평강', '소망', '감사', '기쁨', '은혜'];
+  let i = 0;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setInterval(() => {
+    i = (i + 1) % words.length;
+    if (reduce){ el.textContent = words[i]; return; }
+    el.classList.add('out');
+    setTimeout(() => {
+      el.textContent = words[i];
+      el.classList.remove('out');
+      el.classList.add('in');
+      void el.offsetWidth;
+      el.classList.remove('in');
+    }, 390);
+  }, 3150);
+}
+
+/* ── 배경음악: CCM·워십 스타일 잔잔한 피아노+패드 연주곡(MP3, 루프) ── */
+let soundOn = true;
+function bgmEl(){ return $('bgm'); }
+function playBgm(){
+  const a = bgmEl();
+  if (!a) return;
+  a.volume = 0.55;
+  try { const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch(e){}
+}
+function pauseBgm(){
+  const a = bgmEl();
+  if (!a) return;
+  try { a.pause(); } catch(e){}
+}
+function updateSoundBtn(){
+  const btn = $('btnSound');
+  if (!btn) return;
+  btn.classList.toggle('off', !soundOn);
+  btn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  btn.setAttribute('aria-label', soundOn ? '배경음악 끄기' : '배경음악 켜기');
+}
+function setSound(on){
+  soundOn = on;
+  store.set('sound', on ? 'on' : 'off');
+  updateSoundBtn();
+  if (on) playBgm(); else pauseBgm();
+}
+function initSound(){
+  const btn = $('btnSound');
+  const a = bgmEl();
+  if (!btn || !a) return;
+  a.loop = true;
+  soundOn = store.get('sound') !== 'off';
+  updateSoundBtn();
+  btn.addEventListener('click', e => { e.stopPropagation(); setSound(!soundOn); });
+  if (!soundOn) return;
+  /* 로드 시 자동 재생 시도 — 막혀 있으면 첫 터치·키 입력 순간에 자연스럽게 시작 */
+  playBgm();
+  const unlock = () => {
+    if (soundOn && a.paused) playBgm();
+    window.removeEventListener('pointerdown', unlock, true);
+    window.removeEventListener('keydown', unlock, true);
+    window.removeEventListener('touchstart', unlock, true);
+  };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  window.addEventListener('touchstart', unlock, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseBgm();
+    else if (soundOn) playBgm();
+  });
+}
+window.NYB_BGM = { audio: bgmEl, play: playBgm, pause: pauseBgm, setSound: setSound };
+
+/* ── 준비 ── */
+function init(){
+  clearLegacyOnceKeys();   /* 옛 1회 잠금 키가 남아 있으면 지운다 */
+  buildStars();
+  startDust();
+  initEnvelopeWords();
+  initSound();
+
+  SCENES.concat(['lamb-body-v10.webp', 'lamb-head-v10.webp', 'chibi-left.webp', 'chibi-right.webp']).forEach(s => { const im = new Image(); im.src = 'assets/' + s; });
+
+  /* 새로 열 때마다 이름 입력 칸은 항상 빈칸으로 시작한다 (이전 이름 자동 채움 없음) */
+  if (nameInput){
+    nameInput.value = '';
+    nameInput.readOnly = false;
+    nameInput.disabled = false;
+  }
+  currentName = '';
+  refreshNameState();
+  updateLastButton();
+
+  $('btnDraw').addEventListener('click', onDrawClick);
+  $('btnSee').addEventListener('click', openExisting);
+  $('btnAgain').addEventListener('click', redrawOnce);
+  /* 한글 IME 조합 중에는 검사·안내를 보류하고(깜빡임 방지), 조합이 끝난 뒤에만 이름 상태를 갱신한다 */
+  nameInput.addEventListener('compositionstart', () => { nameComposing = true; });
+  nameInput.addEventListener('compositionend', () => { nameComposing = false; refreshNameState(); });
+  nameInput.addEventListener('input', e => {
+    if (nameComposing || (e && e.isComposing)) return;
+    refreshNameState();
+  });
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter'){
+      if (e.isComposing || e.keyCode === 229) return;   /* 조합 중 Enter는 조합 확정만 — 검사는 조합이 끝난 뒤에 */
+      e.preventDefault(); onNameEnter();
+    }
+  });
+  $('btnCopy').addEventListener('click', copyCurrent);
+  $('btnChurchHome').addEventListener('click', () => showSheet('sheetChurch'));
+  const btnPrayer = $('btnPrayerHome'); if (btnPrayer) btnPrayer.addEventListener('click', () => openPrayer());
+  $('btnHome').addEventListener('click', () => showScreen('home'));
+  $('btnStageBack').addEventListener('click', () => showScreen('home'));
+  btnLastHome.addEventListener('click', openLastCard);
+  if (btnSaveCard) btnSaveCard.addEventListener('click', saveMyCard);
+  const tabSaveCard = $('tabSaveCard'), tabSaveWall = $('tabSaveWall');
+  if (tabSaveCard) tabSaveCard.addEventListener('click', () => selectSaveMode('card'));
+  if (tabSaveWall) tabSaveWall.addEventListener('click', () => selectSaveMode('wallpaper'));
+  $('btnSelectAll').addEventListener('click', () => {
+    const area = $('copyArea');
+    try { area.focus(); area.select(); area.setSelectionRange(0, area.value.length); } catch(e){}
+    toast('전체 선택했어요. 길게 눌러 복사를 골라 주세요.');
+  });
+
+  polaroid.addEventListener('click', toggleFlip);
+  polaroid.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleFlip(); }
+  });
+
+  backdrop.addEventListener('click', closeSheet);
+  document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeSheet));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && openSheetId) closeSheet(); });
+
+  let rt = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { if (current && $('stage').classList.contains('on')) layoutCard(); }, 120);
+  });
+  if (document.fonts && document.fonts.ready){
+    document.fonts.ready.then(() => { if (current) layoutCard(); });
+  }
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+</script>
+</body>
+</html>
